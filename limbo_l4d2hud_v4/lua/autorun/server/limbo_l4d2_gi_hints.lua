@@ -86,7 +86,7 @@ local function UpdateHints()
 			local pos = ply:WorldSpaceCenter()
 			local dist = NearestLivingDistanceSqr(pos, players)
 			if dist and dist <= TEAMMATE_RANGE * TEAMMATE_RANGE then
-				AddHint(wanted, HintID("downed", ply), "health_small",
+				AddHint(wanted, HintID("downed", ply), "help",
 					"HELP: " .. string.sub(ply:Nick(), 1, 32), pos)
 			end
 		end
@@ -109,7 +109,7 @@ local function UpdateHints()
 	for i = 1, math.min(#weapons, MAX_WEAPON_HINTS) do
 		local item = weapons[i]
 		local ent = item.ent
-		AddHint(wanted, HintID("weapon", ent), "pistol",
+		AddHint(wanted, HintID("weapon", ent), "pickup",
 			"PICK UP: " .. WeaponName(ent), item.pos)
 	end
 
