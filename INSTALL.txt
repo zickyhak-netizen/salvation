@@ -1,0 +1,32 @@
+Limbo x L4D HUD port, v4
+
+Install
+1. Delete older limbo_l4d2hud folders (v1, v2, v3) on the server and on every client.
+2. Copy this folder to garrysmod/addons/limbo_l4d2hud_v4/.
+3. Restart the server and your game.
+4. Hints: install the Game Instructor Framework addon separately. This addon does not draw hints.
+5. Optional: apply cl_hud_radial_theme.patch to lua/homigrad/cl_hud.lua for the radial menu skin.
+
+Choosing teammates
+- Console: limbo_l4d2_team_menu opens a picker. Tick up to 4 players.
+- With no selection, up to 4 teammates on your team are shown.
+
+Layout
+- Local panel: bottom left. Teammate panels: top left row, from the addon's teamdisplayhud.res.
+- Ammo: bottom right (clip in HudAmmo, reserve in HudAmmoSmall, colours from HudWeaponSelection).
+- Pickup text: bottom centre.
+
+Health and condition
+- The bar starts from blood (out of 5000), then loses health for pain and for each broken arm or leg.
+- Incapacitated: unconscious, or both legs broken (the same rule Limbo uses to stop a player standing).
+
+Convars
+  limbo_l4d2_scale 0.8          HUD scale (1 = L4D's default for this screen height). Lower it if the HUD is too big.
+  limbo_l4d2_pain_penalty 200   pain at which the health bar loses 50%
+  limbo_l4d2_limb_penalty 0.1   health lost per broken limb
+  limbo_l4d2_hud / _avatar / _teammates / _ammo / _pickups   0 or 1
+
+Not ported yet
+- Team status icons (CIconPanel), the voice panel, the crouch icon, the key hint.
+- HintSize animation.
+- Teammates' pain and limb values depend on what Limbo sends to other clients.
