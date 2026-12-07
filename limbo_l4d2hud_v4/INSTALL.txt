@@ -25,7 +25,7 @@ What changed
 - HUD text now requests the L4D2 `Stubble bold` font by default (the font file itself is not bundled).
 
 Font note
-The HUD requests the `Stubble bold` family. To make it render as the actual L4D2 typeface, extract `stubble-bold.vfont` from your own Left 4 Dead 2 installation (`left4dead2/resource/`), convert it to a Windows-installable TTF using a VFONT converter, install that font in Windows, then fully restart Garry's Mod. A VFONT file itself cannot simply be installed as a normal Windows font. The font conversion guide linked in the project notes explains the VFONT/TTF conversion process.
+The HUD requests the `Stubble bold` family. To make it render as the actual L4D2 typeface, extract `stubble-bold.vfont` from your own Left 4 Dead 2 installation (`left4dead2/resource/`), convert it to a Windows-installable TTF using a VFONT converter, install that font in Windows, then fully restart Garry's Mod. A VFONT file itself cannot simply be installed as a normal Windows font. Conversion walkthrough: https://steamcommunity.com/sharedfiles/filedetails/?id=3232590568
 
 Useful settings
   limbo_l4d2_hud 1
