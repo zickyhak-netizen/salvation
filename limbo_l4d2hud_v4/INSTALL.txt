@@ -20,6 +20,8 @@ What changed
 - Nearby dropped weapons and downed teammates use the actual Game Instructor Framework vector-hint API.
 - The integration uses the framework's built-in `help` and `pickup` icons.
 - The custom L4D2 ammo counter is disabled. The normal Garry's Mod/Limbo ammo HUD remains visible.
+- The stock CHudHintDisplay prompt (including the default E-to-pick-up text) is suppressed while this HUD is enabled; contextual pickup/rescue prompts are left to Game Instructor.
+- The local-player HUD is 15% larger and inset 28 screen pixels from the left edge.
 
 Useful settings
   limbo_l4d2_hud 1
