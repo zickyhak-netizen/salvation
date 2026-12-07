@@ -3849,8 +3849,6 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 			lastHealth = nil
 		end
 		RT.DrawLocal(vals, PortraitDrawer(me))
-	else
-		lastHealth = nil
 	end
 
 	-- Keep the game's regular ammo HUD. The L4D2 ammo readout is intentionally disabled.
