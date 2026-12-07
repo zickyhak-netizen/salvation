@@ -1,46 +1,48 @@
 --- gamemodes/limbo/gamemode/cl_init.orig.lua
 +++ gamemodes/limbo/gamemode/cl_init.lua
-@@ -421,12 +421,12 @@
- 
+@@ -423,5 +423,5 @@
  local colGray = Color(122,122,122,255)
 -local colBlue = Color(130,10,10)
 -local colBlueUp = Color(160,30,30)
 +local colBlue = Color(18,95,42,255)
 +local colBlueUp = Color(38,155,70,255)
  local col = Color(255,255,255,255)
-@@ -465,7 +465,7 @@
+@@ -465,4 +465,4 @@
  	function volumeSlider:Paint(w,h)
  		draw.RoundedBox( 0, 0, 0, w, h, Color( 0, 0, 0 ) )
 -		draw.RoundedBox( 0, 0, 0, w*self:GetSlideX(), h, Color( 255, 0, 0 ) )
 +		draw.RoundedBox( 0, 0, 0, w*self:GetSlideX(), h, Color( 55, 205, 95 ) )
  		draw.DrawText( ( math.Round( 100*self:GetSlideX(), 0 ) ).."%", "DermaDefault", w/2, h/4, color_white, TEXT_ALIGN_CENTER )
-@@ -593,7 +593,7 @@
- 	local tick
+@@ -530,3 +530,3 @@
+ 	muteallbut.Paint = function(self,w,h)
+-		surface.SetDrawColor( not hg.muteall and 255 or 0, hg.muteall and 255 or 0, 0, 128)
++		surface.SetDrawColor(hg.muteall and 55 or 25, hg.muteall and 220 or 120, hg.muteall and 95 or 45, 160)
+         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
+@@ -563,3 +563,3 @@
+ 	mutespectbut.Paint = function(self,w,h)
+-		surface.SetDrawColor( not hg.mutespect and 255 or 0, hg.mutespect and 255 or 0, 0, 128)
++		surface.SetDrawColor(hg.mutespect and 55 or 25, hg.mutespect and 220 or 120, hg.mutespect and 95 or 45, 160)
+         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
+@@ -595,3 +595,3 @@
  	scoreBoardMenu.PaintOver = function(self,w,h)
 -		surface.SetDrawColor( 255, 0, 0, 128)
 +		surface.SetDrawColor( 55, 205, 95, 150)
          surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-@@ -642,7 +642,7 @@
+@@ -644,3 +644,3 @@
  		SPECTATE.Paint = function(self,w,h)
 -			surface.SetDrawColor( 255, 0, 0, 128)
 +			surface.SetDrawColor( 55, 205, 95, 150)
  			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-@@ -667,7 +667,7 @@
+@@ -669,3 +669,3 @@
  		PLAYING.Paint = function(self,w,h)
 -			surface.SetDrawColor( 255, 0, 0, 128)
 +			surface.SetDrawColor( 55, 205, 95, 150)
  			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-@@ -688,7 +688,7 @@
- 		surface.SetDrawColor(0, 0, 0, 125)
- 		surface.DrawRect(0, 0, w, h)
- 
+@@ -691,2 +691,2 @@
 -		surface.SetDrawColor( 255, 0, 0, 128)
 +		surface.SetDrawColor( 55, 205, 95, 150)
          surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-@@ -765,7 +765,7 @@
- 		surface.SetDrawColor(0, 0, 0, 125)
- 		surface.DrawRect(0, 0, w, h)
- 
+@@ -768,2 +768,2 @@
 -		surface.SetDrawColor( 255, 0, 0, 128)
 +		surface.SetDrawColor( 55, 205, 95, 150)
          surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
