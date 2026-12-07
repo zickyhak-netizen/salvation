@@ -1,0 +1,26 @@
+Limbo L4D2 HUD fixes + Game Instructor hints
+
+Install
+1. Extract the existing limbo_l4d2hud_v4.zip into garrysmod/addons/limbo_l4d2hud_v4/.
+2. Copy the contents of this limbo_l4d2hud_v4 folder over that extracted folder, keeping the same paths.
+   - The client HUD file replaces lua/autorun/client/limbo_l4d2_port.lua.
+   - The server hint file goes in lua/autorun/server/limbo_l4d2_gi_hints.lua.
+3. Install the Game Instructor Framework addon separately. The hint integration uses its existing
+   CreateGIVectorHint / RemoveGIVectorHint functions and its existing icons.
+4. Restart the server and clients.
+
+What changed
+- The stock health/armor HUD is only hidden when Limbo's organism data is available.
+- The custom HUD continues to draw while the local player is dead, instead of disappearing.
+- Missing HUD textures get a readable health-bar fallback.
+- Downed and dead states now have visible overlays.
+- Crouch and voice indicators are drawn instead of relying on unsupported panel controls.
+- Nearby dropped weapons and downed teammates receive Game Instructor world hints.
+- Weapon hints are limited to the nearest 10 within range to avoid clutter.
+
+Useful settings
+  limbo_l4d2_hud 1
+  limbo_l4d2_scale 0.8
+  limbo_l4d2_teammates 1
+  limbo_l4d2_ammo 1
+  limbo_l4d2_pickups 1
