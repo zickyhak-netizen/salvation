@@ -2775,7 +2775,7 @@ local L4D2 = {
         enabled = "1",
         scaleImage = "1",
         drawColor = "80 76 82 255",
-        image = "hud/healthbar_bg_player-ash",
+        image = "hud/healthbam_bg_1",
       },
       Voice = {
         ControlName = "TeamDisplayVoicePanel",
