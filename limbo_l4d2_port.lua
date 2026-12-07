@@ -3522,7 +3522,9 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
 	for _, e in ipairs(list) do
 		local vis = e.visible
 		if e.field == "Dead" then vis = vals.Dead and true or false end
-		if e.field == "Incapacitated" then vis = vals.Incapacitated and true or false end
+		-- The stock incapacitated panel is an oversized blank overlay in this
+		-- port. The Game Instructor hint handles teammate rescue guidance.
+		if e.field == "Incapacitated" then vis = false end
 		if e.field == "DuckingIcon" then vis = vals.Crouching and true or false end
 		if e.field == "Voice" then vis = vals.Speaking and true or false end
 		if e.field == "Head" then vis = true end
@@ -3533,11 +3535,7 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
 			if e.field == "Head" then
 				if headDrawer then headDrawer(x, y, w, h) end
 			elseif e.field == "Incapacitated" then
-				-- The stock layout references a blank panel here. Draw a clear
-				-- downed-state treatment instead of leaving an invisible overlay.
-				draw.RoundedBox(4, x, y, w, h, Color(35, 8, 8, math.min(alpha, 190)))
-				draw.SimpleText("DOWN", "DermaLarge", x + w / 2, y + h / 2,
-					Color(255, 220, 210, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				-- No large downed-state panel. Rescue guidance comes from Game Instructor.
 			elseif e.field == "DuckingIcon" then
 				draw.SimpleText("▼", "DermaDefaultBold", x + w / 2, y + h / 2,
 					Color(255, 255, 255, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -3643,7 +3641,7 @@ local CV_on      = CreateClientConVar("limbo_l4d2_hud", "1", true, false, "Enabl
 local CV_avatar  = CreateClientConVar("limbo_l4d2_avatar", "1", true, false, "Steam avatars in portrait slots")
 local CV_pick    = CreateClientConVar("limbo_l4d2_pickups", "1", true, false, "Pickup notifications")
 local CV_team    = CreateClientConVar("limbo_l4d2_teammates", "1", true, false, "Teammate panels")
-local CV_ammo    = CreateClientConVar("limbo_l4d2_ammo", "1", true, false, "Ammo readout")
+local CV_ammo    = CreateClientConVar("limbo_l4d2_ammo", "0", true, false, "Ammo readout (disabled; use the regular HUD)")
 local CV_sel     = CreateClientConVar("limbo_l4d2_team_sel", "", true, false, "SteamID64s of the teammates to show, comma separated (max 4)")
 local CV_pain    = CreateClientConVar("limbo_l4d2_pain_penalty", "200", true, false, "Pain at which the health bar loses 50%", 1, 2000)
 local CV_limb    = CreateClientConVar("limbo_l4d2_limb_penalty", "0.1", true, false, "Health lost per broken arm or leg", 0, 0.5)
@@ -3659,7 +3657,7 @@ hook.Add("HUDShouldDraw", "limbo_l4d2_hide", function(name)
 	local ply = LocalPlayer()
 	-- Never hide the stock HUD when Limbo has not supplied the organism data
 	-- needed by this replacement HUD.
-	if IsValid(ply) and ply.organism then return false end
+	if IsValid(ply) then return false end
 end)
 
 -- ----- portraits -----
@@ -3705,7 +3703,15 @@ end
 -- ----- health and condition -----
 -- Returns the health fraction shown on the bar, and whether the player is incapacitated.
 local function StateOf(ply)
-	local org = ply.organism or {}
+	local org = ply.organism
+	if not istable(org) then
+		-- LocalPlayer's organism table is not consistently available clientside
+		-- on every Limbo build. Fall back to the replicated player health so
+		-- the local panel still draws instead of disappearing.
+		local maxHealth = math.max(1, ply:GetMaxHealth())
+		local health = math.Clamp(ply:Health() / maxHealth, 0, 1)
+		return health, not ply:Alive()
+	end
 	local blood = (org.blood or BLOOD_MAX) / BLOOD_MAX
 	local pain = org.pain or 0
 	local painLoss = math.Clamp(pain / math.max(1, CV_pain:GetFloat()), 0, 0.5)
@@ -3830,7 +3836,7 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 	PruneAvatars()
 	RT.Update(CurTime())
 
-	if me.organism then
+	do
 		local vals = ValsFor(me)
 		-- Damage/restore events follow the health bar, not raw blood.
 		if me:Alive() then
@@ -3847,7 +3853,7 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 		lastHealth = nil
 	end
 
-	DrawAmmo(me)
+	-- Keep the game's regular ammo HUD. The L4D2 ammo readout is intentionally disabled.
 
 	if CV_team:GetBool() then
 		for slot, p in ipairs(Teammates(me)) do
