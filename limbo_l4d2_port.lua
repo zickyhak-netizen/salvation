@@ -3655,8 +3655,8 @@ local inited = false
 hook.Add("HUDShouldDraw", "limbo_l4d2_hide", function(name)
 	if not CV_on:GetBool() or (name ~= "CHudHealth" and name ~= "CHudBattery") then return end
 	local ply = LocalPlayer()
-	-- Never hide the stock HUD when Limbo has not supplied the organism data
-	-- needed by this replacement HUD.
+	-- The custom local panel now has a normal-health fallback, so it can
+	-- safely replace the stock health and armor panels even without organism data.
 	if IsValid(ply) then return false end
 end)
 
