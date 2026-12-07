@@ -39,9 +39,30 @@ local function HintID(kind, ent)
 	return HINT_PREFIX .. kind .. "_" .. ent:EntIndex() .. "_" .. ent:GetCreationID()
 end
 
+local function ResolveIcon(preferred)
+	if not istable(GIIcons) then return nil end
+	if GIIcons[preferred] then return preferred end
+
+	-- Framework installs do not all ship the same icon set. Try sensible
+	-- filename matches, then fall back to any loaded icon instead of silently
+	-- disabling every hint because one expected filename is absent.
+	local terms = preferred == "help"
+		and {"help", "medic", "health", "rescue", "revive"}
+		or {"pickup", "weapon", "ammo", "item", "use"}
+	for name in pairs(GIIcons) do
+		local lower = string.lower(tostring(name))
+		for _, term in ipairs(terms) do
+			if string.find(lower, term, 1, true) then return name end
+		end
+	end
+	for name in pairs(GIIcons) do return name end
+	return nil
+end
+
 local function AddHint(wanted, id, icon, text, pos)
-	if not GIIcons or not GIIcons[icon] then return end
-	CreateGIVectorHint(icon, text, pos, nil, id)
+	local resolved = ResolveIcon(icon)
+	if not resolved then return end
+	CreateGIVectorHint(resolved, text, pos, nil, id)
 	wanted[id] = true
 end
 
