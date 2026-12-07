@@ -3601,7 +3601,7 @@ end
 
 -- Local HUD is slightly larger and inset from the screen edge for better spacing.
 function RT.DrawLocal(vals, headDrawer)
-	drawElements(localEls, localRect, "left", "bottom", vals, headDrawer, true, 1.15, 28)
+	drawElements(localEls, localRect, "left", "bottom", vals, headDrawer, true, 1.4, 48)
 end
 
 function RT.DrawTeammate(slot, vals, headDrawer)
