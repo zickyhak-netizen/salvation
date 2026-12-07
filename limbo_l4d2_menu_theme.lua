@@ -3,8 +3,8 @@
 -- Options, callbacks, selection logic and controls are not touched.
 
 local presets = {
-	l4d2   = {black = "0 0 0 170", option = "20 20 20 170", white = "255 255 255 255", selected = "255 167 42 200", font = "LimboL4D2_Menu"},
-	zcity  = {black = "0 0 0 152", option = "40 0 55 152", white = "255 255 255 255", selected = "176 40 40 100", font = "HomigradFont"},
+	l4d2   = {black = "0 0 0 170", option = "20 20 20 170", white = "255 255 255 255", selected = "55 205 90 210", font = "LimboL4D2_Menu"},
+	zcity  = {black = "0 0 0 152", option = "40 0 55 152", white = "255 255 255 255", selected = "55 185 85 150", font = "HomigradFont"},
 }
 
 local cvEnable  = CreateClientConVar("limbo_l4d2_menu", "1", true, false, "Use the L4D2-style radial menu skin")
