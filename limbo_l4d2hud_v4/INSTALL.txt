@@ -21,7 +21,9 @@ What changed
 - The integration uses the framework's built-in `help` and `pickup` icons.
 - The custom L4D2 ammo counter is disabled. The normal Garry's Mod/Limbo ammo HUD remains visible.
 - The stock CHudHintDisplay prompt (including the default E-to-pick-up text) is suppressed while this HUD is enabled; contextual pickup/rescue prompts are left to Game Instructor.
-- The full local-player HUD panel (including its background, portrait, health bar and labels) is scaled to 140% and inset 48 screen pixels from the left edge.
+- The local-player HUD is scaled to 140%, pinned to the bottom-right, and inset 48 screen pixels from the right edge.
+- Up to three teammate HUDs are shown along the bottom-left at the same scale. The nearest eligible teammates are used, so four player HUDs total can be visible including your own.
+- Teammate HUDs only appear within the client-side distance setting (default 1200 Source units; set to 0 for unlimited range).
 - HUD text now requests the L4D2 `Stubble bold` font by default (the font file itself is not bundled).
 
 Font note
@@ -31,5 +33,7 @@ Useful settings
   limbo_l4d2_hud 1
   limbo_l4d2_scale 0.8
   limbo_l4d2_teammates 1
+  limbo_l4d2_teammate_distance 1200
+  limbo_l4d2_self_only 0   (server setting: 1 hides all teammate HUDs)
   limbo_l4d2_ammo 0
   limbo_l4d2_pickups 1
