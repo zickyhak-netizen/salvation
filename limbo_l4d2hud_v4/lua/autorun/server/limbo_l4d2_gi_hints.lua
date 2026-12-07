@@ -4,6 +4,10 @@
 
 if not SERVER then return end
 
+-- Server-wide switch: when enabled, each client sees only their own health panel.
+CreateConVar("limbo_l4d2_self_only", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED,
+	"Show only each player's own L4D2 health HUD; hide teammate panels")
+
 local HINT_PREFIX = "limbo_l4d2_"
 local MAX_WEAPON_HINTS = 10
 local WEAPON_RANGE = 1400
