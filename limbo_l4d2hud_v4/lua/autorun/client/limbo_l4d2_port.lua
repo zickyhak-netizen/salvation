@@ -3406,7 +3406,7 @@ end
 -- Font from the scheme, scaled with the HUD. Key includes the size so scale changes take effect.
 local function fontFor(fontName, s)
 	local def = fontName and L4D2.fonts[fontName]
-	local family, tall = "Bahnschrift", 12
+	local family, tall = "Stubble bold", 12
 	if def and def["1"] then
 		family = def["1"].name or family
 		tall = tonumber(def["1"].tall) or tall
