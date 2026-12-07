@@ -3389,9 +3389,9 @@ end
 
 -- Virtual rect -> screen rect, pinned to the chosen corner.
 -- ax: "left" | "right" (x measured from that edge), ay: "top" | "bottom" (y measured from that edge).
-local function toScreen(r, ax, ay)
-	local s = hudScale()
-	local sx = (ax == "right") and (ScrW() - (VW - r.x) * s) or (r.x * s)
+local function toScreen(r, ax, ay, scaleMul, offsetX)
+	local s = hudScale() * (scaleMul or 1)
+	local sx = ((ax == "right") and (ScrW() - (VW - r.x) * s) or (r.x * s)) + (offsetX or 0)
 	local sy = (ay == "bottom") and (ScrH() - (VH - r.y) * s) or (r.y * s)
 	return sx, sy, r.w * s, r.h * s, s
 end
@@ -3518,7 +3518,7 @@ function RT.Update(now)
 end
 
 -- ----- drawing -----
-local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
+local function drawElements(list, rect, ax, ay, vals, headDrawer, animated, scaleMul, offsetX)
 	for _, e in ipairs(list) do
 		local vis = e.visible
 		if e.field == "Dead" then vis = vals.Dead and true or false end
@@ -3529,7 +3529,7 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
 		if e.field == "Voice" then vis = vals.Speaking and true or false end
 		if e.field == "Head" then vis = true end
 		if vis then
-			local x, y, w, h = toScreen({x = e.x, y = e.y, w = e.w, h = e.h}, ax, ay)
+			local x, y, w, h = toScreen({x = e.x, y = e.y, w = e.w, h = e.h}, ax, ay, scaleMul, offsetX)
 			local alpha = animated and e.alpha or 255
 			local fg = animated and e.fg or WHITE
 			if e.field == "Head" then
@@ -3588,7 +3588,7 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
 					text = string.gsub(text, "%%(%w+)%%", function(k) return tostring(vals[k] or "") end)
 				end
 				if text ~= "" then
-					local s = hudScale()
+					local s = hudScale() * (scaleMul or 1)
 					local font = e.field == "HealthIcon" and "DermaDefaultBold" or fontFor(e.def.font, s)
 					draw.SimpleText(text, font, x, y, Color(fg.r, fg.g, fg.b, alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 				end
@@ -3599,8 +3599,9 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
 	end
 end
 
+-- Local HUD is slightly larger and inset from the screen edge for better spacing.
 function RT.DrawLocal(vals, headDrawer)
-	drawElements(localEls, localRect, "left", "bottom", vals, headDrawer, true)
+	drawElements(localEls, localRect, "left", "bottom", vals, headDrawer, true, 1.15, 28)
 end
 
 function RT.DrawTeammate(slot, vals, headDrawer)
@@ -3653,7 +3654,11 @@ local lastHealth
 local inited = false
 
 hook.Add("HUDShouldDraw", "limbo_l4d2_hide", function(name)
-	if not CV_on:GetBool() or (name ~= "CHudHealth" and name ~= "CHudBattery") then return end
+	if not CV_on:GetBool() then return end
+	-- Suppress the stock contextual "Press E to pick up" hint. The Game Instructor
+	-- Framework now owns contextual pickup/rescue guidance for this HUD.
+	if name == "CHudHintDisplay" then return false end
+	if name ~= "CHudHealth" and name ~= "CHudBattery" then return end
 	local ply = LocalPlayer()
 	-- The custom local panel now has a normal-health fallback, so it can
 	-- safely replace the stock health and armor panels even without organism data.
