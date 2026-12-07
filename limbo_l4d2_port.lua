@@ -3810,6 +3810,21 @@ local function OpenTeamMenu()
 end
 concommand.Add("limbo_l4d2_team_menu", OpenTeamMenu)
 
+print("[limbo_l4d2] Client HUD file loaded")
+
+concommand.Add("limbo_l4d2_status", function()
+	local ply = LocalPlayer()
+	local hudHooks = hook.GetTable().HUDPaint or {}
+	print("[limbo_l4d2] HUD enabled:", CV_on:GetBool())
+	print("[limbo_l4d2] HUDPaint hook:", hudHooks.limbo_l4d2_draw ~= nil)
+	print("[limbo_l4d2] HUD initialized:", inited)
+	print("[limbo_l4d2] LocalPlayer valid:", IsValid(ply))
+	if IsValid(ply) then
+		print("[limbo_l4d2] Health:", ply:Health(), "/", ply:GetMaxHealth())
+		print("[limbo_l4d2] Organism available:", istable(ply.organism))
+	end
+end)
+
 -- ----- weapons -----
 local function DrawAmmo(me)
 	if not CV_ammo:GetBool() or not me:Alive() then return end
