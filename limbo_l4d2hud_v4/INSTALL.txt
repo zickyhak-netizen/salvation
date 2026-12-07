@@ -5,8 +5,10 @@ Install
 2. Copy the contents of this limbo_l4d2hud_v4 folder over that extracted folder, keeping the same paths.
    - The client HUD file replaces lua/autorun/client/limbo_l4d2_port.lua.
    - The server hint file goes in lua/autorun/server/limbo_l4d2_gi_hints.lua.
-3. Install the Game Instructor Framework addon separately. The hint integration uses its existing
-   CreateGIVectorHint / RemoveGIVectorHint functions and its existing icons.
+3. Extract Game-Instructor-Framework-main.zip (included at the repository root) into
+   garrysmod/addons/Game-Instructor-Framework/. Keep its lua, materials, and sound folders.
+   The Limbo integration calls the framework's CreateGIVectorHint / RemoveGIVectorHint API
+   and uses its built-in help and pickup icons.
 4. Restart the server and clients.
 
 What changed
