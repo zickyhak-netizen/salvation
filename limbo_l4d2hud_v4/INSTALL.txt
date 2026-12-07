@@ -8,6 +8,7 @@ Copy the contents of this limbo_l4d2hud_v4 folder into:
 Keep the exact folder structure. These three files must exist:
   lua/autorun/client/limbo_l4d2_port.lua
   lua/autorun/client/limbo_l4d2_hints.lua
+  lua/autorun/client/limbo_l4d2_menu_theme.lua
   lua/autorun/server/limbo_l4d2_gi_hints.lua
 
 Restart the server and clients after copying.
@@ -34,7 +35,7 @@ HUD SETTINGS
   limbo_l4d2_pickups 1
 
 GREEN THEME
-The addon changes the L4D2 HUD and radial menu. Limbo's own scoreboard/settings menu is part of the gamemode source, not this addon. To recolor those base menus too, apply:
+The addon changes the L4D2 HUD and radial menu. The radial menu script is included in the client autorun folder. Limbo's own scoreboard/settings menu is part of the gamemode source, not this addon. To recolor those base menus too, apply:
   ../limbo_gamemode_green_theme.patch
 to your Limbo source tree. The existing cl_hud_radial_theme.patch is for:
   lua/homigrad/cl_hud.lua
