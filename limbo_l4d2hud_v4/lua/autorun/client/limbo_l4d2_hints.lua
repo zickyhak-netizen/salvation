@@ -42,9 +42,8 @@ hook.Add("HUDPaint", "LimboL4D2_ContextHints_Draw", function()
 					local color = hint.kind == "rescue" and rescue or pickup
 					if screen.visible and screen.x >= 8 and screen.x <= sw - 8 and screen.y >= 8 and screen.y <= sh - 8 then
 						local label = tostring(hint.text or "INTERACT")
-						local tw, th = surface.GetTextSize(label)
 						surface.SetFont("LimboL4D2_Hint")
-						tw, th = surface.GetTextSize(label)
+						local tw, th = surface.GetTextSize(label)
 						local x = math.Clamp(screen.x, 12 + tw * 0.5, sw - 12 - tw * 0.5)
 						local y = math.Clamp(screen.y - 34, 12 + th * 0.5, sh - 12 - th * 0.5)
 						draw.RoundedBox(4, x - tw * 0.5 - 9, y - th * 0.5 - 5, tw + 18, th + 10, panel)
