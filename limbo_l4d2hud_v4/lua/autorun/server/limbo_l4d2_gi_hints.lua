@@ -150,3 +150,12 @@ timer.Create("LimboL4D2_GameInstructorHints", 0.75, 0, UpdateHints)
 hook.Add("InitPostEntity", "LimboL4D2_GameInstructorHints_Init", function()
 	timer.Simple(2, UpdateHints)
 end)
+
+concommand.Add("limbo_l4d2_gi_status", function()
+	local count = 0
+	if istable(GIIcons) then for _ in pairs(GIIcons) do count = count + 1 end end
+	print("[Limbo L4D2 GI] CreateGIVectorHint:", type(CreateGIVectorHint))
+	print("[Limbo L4D2 GI] RemoveGIVectorHint:", type(RemoveGIVectorHint))
+	print("[Limbo L4D2 GI] GIIcons:", type(GIIcons), "loaded icons:", count)
+	print("[Limbo L4D2 GI] Active hints:", table.Count(activeHints))
+end)
