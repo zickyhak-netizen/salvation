@@ -3898,7 +3898,7 @@ hook.Add("PlayerBindPress", "limbo_l4d2_weapon_selector", function(ply, bind, pr
 	end
 end)
 
-function DrawL4DWeaponSelector(ply)
+local function DrawL4DWeaponSelector(ply)
 	if not CV_weaponmenu:GetBool() or not IsValid(ply) or not ply:Alive() then return end
 	if CurTime() > weaponMenuUntil then return end
 	local list = GetSelectableWeapons(ply)
