@@ -3521,8 +3521,10 @@ end
 local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
 	for _, e in ipairs(list) do
 		local vis = e.visible
-		if e.field == "Dead" then vis = false end
+		if e.field == "Dead" then vis = vals.Dead and true or false end
 		if e.field == "Incapacitated" then vis = vals.Incapacitated and true or false end
+		if e.field == "DuckingIcon" then vis = vals.Crouching and true or false end
+		if e.field == "Voice" then vis = vals.Speaking and true or false end
 		if e.field == "Head" then vis = true end
 		if vis then
 			local x, y, w, h = toScreen({x = e.x, y = e.y, w = e.w, h = e.h}, ax, ay)
@@ -3530,12 +3532,28 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
 			local fg = animated and e.fg or WHITE
 			if e.field == "Head" then
 				if headDrawer then headDrawer(x, y, w, h) end
+			elseif e.field == "Incapacitated" then
+				-- The stock layout references a blank panel here. Draw a clear
+				-- downed-state treatment instead of leaving an invisible overlay.
+				draw.RoundedBox(4, x, y, w, h, Color(35, 8, 8, math.min(alpha, 190)))
+				draw.SimpleText("DOWN", "DermaLarge", x + w / 2, y + h / 2,
+					Color(255, 220, 210, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			elseif e.field == "DuckingIcon" then
+				draw.SimpleText("▼", "DermaDefaultBold", x + w / 2, y + h / 2,
+					Color(255, 255, 255, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			elseif e.ctrl == "TeamDisplayVoicePanel" then
+				draw.RoundedBox(4, x, y, w, h, Color(0, 0, 0, math.min(alpha, 170)))
+				draw.SimpleText("MIC", "DermaDefaultBold", x + w / 2, y + h / 2,
+					Color(255, 255, 255, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			elseif e.ctrl == "ImagePanel" then
 				local m = mat(e.def.image)
-				if m then
+				if m and not m:IsError() then
 					surface.SetMaterial(m)
 					surface.SetDrawColor(255, 255, 255, alpha)
 					surface.DrawTexturedRect(x, y, w, h)
+				elseif e.field == "Dead" then
+					draw.SimpleText("DEAD", "DermaLarge", x + w / 2, y + h / 2,
+						Color(220, 220, 220, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 				else
 					warnOnce("img" .. tostring(e.def.image), "no material for " .. tostring(e.def.image))
 				end
@@ -3548,26 +3566,33 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated)
 				elseif frac > 0.3 then bar, ticks = d.healthbar_image_medium, d.healthbar_image_medium_ticks
 				else bar, ticks = d.healthbar_image_low, d.healthbar_image_low_ticks end
 				local m1, m2 = mat(bar), mat(ticks)
-				-- Crop the bar texture by UV instead of stretching it, so the meter stays inside its frame.
-				if m1 then
+				-- Crop the bar texture by UV instead of stretching it. If an asset
+				-- is missing, keep the health display readable with a native fallback.
+				if m1 and not m1:IsError() then
 					surface.SetMaterial(m1); surface.SetDrawColor(255, 255, 255, alpha)
 					surface.DrawTexturedRectUV(x, y, w * frac, h, 0, 0, frac, 1)
+				else
+					local c = frac > 0.6 and Color(55, 190, 65, alpha)
+						or (frac > 0.3 and Color(220, 145, 35, alpha) or Color(190, 45, 35, alpha))
+					draw.RoundedBox(2, x, y, w, h, Color(12, 12, 12, alpha))
+					if frac > 0 then draw.RoundedBox(2, x, y, w * frac, h, c) end
 				end
-				if m2 then
+				if m2 and not m2:IsError() then
 					surface.SetMaterial(m2); surface.SetDrawColor(255, 255, 255, alpha)
 					surface.DrawTexturedRect(x, y, w, h)
 				end
 			elseif e.ctrl == "Label" then
 				local text
 				if e.field == "Name" then text = vals.Name or ""
-				elseif e.field == "HealthIcon" then text = "" -- L4D_Icons glyph needs the L4D2 font installed
+				elseif e.field == "HealthIcon" then text = "♥"
 				else
 					text = e.def.labelText or ""
 					text = string.gsub(text, "%%(%w+)%%", function(k) return tostring(vals[k] or "") end)
 				end
 				if text ~= "" then
 					local s = hudScale()
-					draw.SimpleText(text, fontFor(e.def.font, s), x, y, Color(fg.r, fg.g, fg.b, alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+					local font = e.field == "HealthIcon" and "DermaDefaultBold" or fontFor(e.def.font, s)
+					draw.SimpleText(text, font, x, y, Color(fg.r, fg.g, fg.b, alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 				end
 			else
 				warnOnce("ctrl" .. e.ctrl, e.ctrl .. " is not drawn by this runtime")
@@ -3630,7 +3655,11 @@ local lastHealth
 local inited = false
 
 hook.Add("HUDShouldDraw", "limbo_l4d2_hide", function(name)
-	if CV_on:GetBool() and (name == "CHudHealth" or name == "CHudBattery") then return false end
+	if not CV_on:GetBool() or (name ~= "CHudHealth" and name ~= "CHudBattery") then return end
+	local ply = LocalPlayer()
+	-- Never hide the stock HUD when Limbo has not supplied the organism data
+	-- needed by this replacement HUD.
+	if IsValid(ply) and ply.organism then return false end
 end)
 
 -- ----- portraits -----
@@ -3698,6 +3727,9 @@ local function ValsFor(ply)
 		Health = health,
 		HealthNumber = tostring(math.ceil(health * 100)),
 		Incapacitated = down,
+		Dead = not ply:Alive(),
+		Crouching = ply:Crouching(),
+		Speaking = ply:IsSpeaking(),
 	}
 end
 
@@ -3798,15 +3830,21 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 	PruneAvatars()
 	RT.Update(CurTime())
 
-	if me:Alive() and me.organism then
+	if me.organism then
 		local vals = ValsFor(me)
 		-- Damage/restore events follow the health bar, not raw blood.
-		if lastHealth then
-			if vals.Health < lastHealth - 0.03 then RT.Fire("HealthTookDamage") end
-			if vals.Health > lastHealth + 0.03 then RT.Fire("HealthRestored") end
+		if me:Alive() then
+			if lastHealth then
+				if vals.Health < lastHealth - 0.03 then RT.Fire("HealthTookDamage") end
+				if vals.Health > lastHealth + 0.03 then RT.Fire("HealthRestored") end
+			end
+			lastHealth = vals.Health
+		else
+			lastHealth = nil
 		end
-		lastHealth = vals.Health
 		RT.DrawLocal(vals, PortraitDrawer(me))
+	else
+		lastHealth = nil
 	end
 
 	DrawAmmo(me)
