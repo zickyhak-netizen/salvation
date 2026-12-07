@@ -3428,14 +3428,14 @@ local teamRect
 local ammoRect = {x = VW - 150, y = VH - 62, w = 140, h = 56}
 
 function RT.Init()
-	-- Local player: CHudLocalPlayerDisplay's LocalPlayer panel, pinned bottom-left (5 virtual units up).
+	-- Local player: bottom-right, leaving the left side for teammate panels.
 	local base = {x = 0, y = VH - 120, w = 160, h = 120}
 	localRect = rectOf(L.LocalDisplay, base, false)
 	localEls = buildChildren(L.LocalChildren, localRect)
 
-	-- Teammates: CHudTeamDisplay's TeamPlayer1..4 slots, pinned top-left.
-	teamRect = rectOf(L.TeamAnchor, SCREEN, true)
-	for i = 1, 4 do
+	-- Teammates: three panels along the bottom-left, at the same scale as the local panel.
+	teamRect = {x = 0, y = VH - 140, w = VW, h = 300}
+	for i = 1, 3 do
 		local slotDef = L.TeamDisplay["TeamPlayer" .. i]
 		if slotDef then
 			local slot = rectOf(slotDef, teamRect, false)
@@ -3599,15 +3599,15 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated, scal
 	end
 end
 
--- Local HUD is slightly larger and inset from the screen edge for better spacing.
+-- Local HUD is bottom-right; teammate HUDs use the same scale along the bottom-left.
 function RT.DrawLocal(vals, headDrawer)
-	drawElements(localEls, localRect, "left", "bottom", vals, headDrawer, true, 1.4, 48)
+	drawElements(localEls, localRect, "right", "bottom", vals, headDrawer, true, 1.4, -48)
 end
 
 function RT.DrawTeammate(slot, vals, headDrawer)
 	local s = teamSlots[slot]
 	if not s then return end
-	drawElements(s.els, s.rect, "left", "top", vals, headDrawer, false)
+	drawElements(s.els, s.rect, "left", "bottom", vals, headDrawer, false, 1.4)
 end
 
 -- Ammo: HudWeaponSelection's ammo layout (PrimaryAmmo 22,0 in HudAmmo; ReserveAmmo 22,14 in HudAmmoSmall),
@@ -3635,20 +3635,21 @@ function RT.DrawPickup()
 end
 
 -- ===== entry =====
--- Local player: bottom-left panel. Teammates: up to 4, chosen in the team picker (limbo_l4d2_team_menu).
+-- Local player: bottom-right. Up to three nearby teammates: bottom-left.
 -- Health: blood, reduced by pain and broken limbs. Incapacitated: unconscious or unable to stand.
 
 local CV_on      = CreateClientConVar("limbo_l4d2_hud", "1", true, false, "Enable the L4D HUD port")
 local CV_avatar  = CreateClientConVar("limbo_l4d2_avatar", "1", true, false, "Steam avatars in portrait slots")
 local CV_pick    = CreateClientConVar("limbo_l4d2_pickups", "1", true, false, "Pickup notifications")
 local CV_team    = CreateClientConVar("limbo_l4d2_teammates", "1", true, false, "Teammate panels")
+local CV_range   = CreateClientConVar("limbo_l4d2_teammate_distance", "1200", true, false, "Maximum distance for teammate HUDs in Source units; 0 = unlimited", 0, 10000)
 local CV_ammo    = CreateClientConVar("limbo_l4d2_ammo", "0", true, false, "Ammo readout (disabled; use the regular HUD)")
-local CV_sel     = CreateClientConVar("limbo_l4d2_team_sel", "", true, false, "SteamID64s of the teammates to show, comma separated (max 4)")
+local CV_sel     = CreateClientConVar("limbo_l4d2_team_sel", "", true, false, "SteamID64s of the teammates to show, comma separated (max 3)")
 local CV_pain    = CreateClientConVar("limbo_l4d2_pain_penalty", "200", true, false, "Pain at which the health bar loses 50%", 1, 2000)
 local CV_limb    = CreateClientConVar("limbo_l4d2_limb_penalty", "0.1", true, false, "Health lost per broken arm or leg", 0, 0.5)
 
 local BLOOD_MAX = 5000
-local MAX_TEAM = 4
+local MAX_TEAM = 3
 local avatars = {}
 local lastHealth
 local inited = false
@@ -3762,14 +3763,20 @@ local function Teammates(me)
 	local out = {}
 	local sel = SelectedIds()
 	local hasSel = next(sel) ~= nil
+	local range = CV_range:GetFloat()
+	local rangeSqr = range * range
 	for _, p in ipairs(player.GetAll()) do
 		if p ~= me and IsValid(p) and p.organism then
 			local id = p:SteamID64()
 			local wanted = hasSel and sel[id] or (not hasSel and p:Team() == me:Team())
-			if wanted and (p:Alive() or p.organism.otrub) then table.insert(out, p) end
+			local closeEnough = range <= 0 or p:GetPos():DistToSqr(me:GetPos()) <= rangeSqr
+			if wanted and closeEnough and (p:Alive() or p.organism.otrub) then table.insert(out, p) end
 		end
 	end
-	table.sort(out, function(a, b) return a:EntIndex() < b:EntIndex() end)
+	-- Keep the three closest eligible teammates, so the available slots are useful.
+	table.sort(out, function(a, b)
+		return a:GetPos():DistToSqr(me:GetPos()) < b:GetPos():DistToSqr(me:GetPos())
+	end)
 	while #out > MAX_TEAM do table.remove(out) end
 	return out
 end
@@ -3858,7 +3865,8 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 
 	-- Keep the game's regular ammo HUD. The L4D2 ammo readout is intentionally disabled.
 
-	if CV_team:GetBool() then
+	local selfOnly = GetConVar("limbo_l4d2_self_only")
+	if CV_team:GetBool() and not (selfOnly and selfOnly:GetBool()) then
 		for slot, p in ipairs(Teammates(me)) do
 			RT.DrawTeammate(slot, ValsFor(p), PortraitDrawer(p))
 		end
