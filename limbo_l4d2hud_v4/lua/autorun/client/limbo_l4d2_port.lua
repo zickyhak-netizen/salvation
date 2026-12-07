@@ -4,20 +4,20 @@
 -- ===== data =====
 local L4D2 = {
   colors = {
-    Orange = "255 176 0 255",
-    OrangeDim = "255 176 0 120",
-    LightOrange = "188 112 0 128",
-    Red = "192 28 0 140",
+    Orange = "70 210 95 255",
+    OrangeDim = "70 210 95 120",
+    LightOrange = "45 145 65 128",
+    Red = "25 105 45 140",
     Black = "0 0 0 255",
-    HealthHurtRed = "192 28 0 255",
+    HealthHurtRed = "35 145 60 255",
     TransparentDarkBlack = "0 0 0 220",
     TransparentBlack = "0 0 0 196",
     TransparentLightBlack = "0 0 0 90",
     ProgressGreen = "0 128 0 255",
     HealthGreen = "0 200 0 255",
     BrightGreen = "0 255 0 255",
-    BrightRed = "255 0 0 255",
-    DeepRed = "168 26 26 255",
+    BrightRed = "70 230 100 255",
+    DeepRed = "20 90 40 255",
     Blue = "138 182 219 255",
     Tan = "209 199 151 255",
     BrightGray = "216 216 216 255",
@@ -28,7 +28,7 @@ local L4D2 = {
     DarkerGray = "40 40 40 255",
     Yellow = "255 255 0 255",
     White = "255 255 255 255",
-    TransparentLightRed = "255 0 0 90",
+    TransparentLightRed = "60 200 85 90",
     HudIcon_Cyan = "0 255 255 120",
     HudIcon_Cyan_Pulse = "0 255 255 255",
     BrightCyan = "0 255 255 255",
@@ -3425,7 +3425,7 @@ local L = L4D2.layouts
 local localEls, localRect
 local teamSlots = {}
 local teamRect
-local ammoRect = {x = VW - 150, y = VH - 62, w = 140, h = 56}
+local ammoRect = {x = VW - 155, y = VH - 200, w = 140, h = 56}
 
 function RT.Init()
 	-- Local player: bottom-right, leaving the left side for teammate panels.
@@ -3570,8 +3570,8 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated, scal
 					surface.SetMaterial(m1); surface.SetDrawColor(255, 255, 255, alpha)
 					surface.DrawTexturedRectUV(x, y, w * frac, h, 0, 0, frac, 1)
 				else
-					local c = frac > 0.6 and Color(55, 190, 65, alpha)
-						or (frac > 0.3 and Color(220, 145, 35, alpha) or Color(190, 45, 35, alpha))
+					local c = frac > 0.6 and Color(65, 205, 90, alpha)
+						or (frac > 0.3 and Color(45, 155, 70, alpha) or Color(25, 105, 45, alpha))
 					draw.RoundedBox(2, x, y, w, h, Color(12, 12, 12, alpha))
 					if frac > 0 then draw.RoundedBox(2, x, y, w * frac, h, c) end
 				end
@@ -3643,8 +3643,7 @@ local CV_avatar  = CreateClientConVar("limbo_l4d2_avatar", "1", true, false, "St
 local CV_pick    = CreateClientConVar("limbo_l4d2_pickups", "1", true, false, "Pickup notifications")
 local CV_team    = CreateClientConVar("limbo_l4d2_teammates", "1", true, false, "Teammate panels")
 local CV_range   = CreateClientConVar("limbo_l4d2_teammate_distance", "1200", true, false, "Maximum distance for teammate HUDs in Source units; 0 = unlimited", 0, 10000)
-local CV_ammo    = CreateClientConVar("limbo_l4d2_ammo", "0", true, false, "Ammo readout (disabled; use the regular HUD)")
-local CV_weaponmenu = CreateClientConVar("limbo_l4d2_weapon_menu", "1", true, false, "Use the L4D2-style weapon selection menu")
+local CV_ammo    = CreateClientConVar("limbo_l4d2_ammo", "1", true, false, "Show the active weapon ammo readout on the right")
 local CV_sel     = CreateClientConVar("limbo_l4d2_team_sel", "", true, false, "SteamID64s of the teammates to show, comma separated (max 3)")
 local CV_pain    = CreateClientConVar("limbo_l4d2_pain_penalty", "200", true, false, "Pain at which the health bar loses 50%", 1, 2000)
 local CV_limb    = CreateClientConVar("limbo_l4d2_limb_penalty", "0.1", true, false, "Health lost per broken arm or leg", 0, 0.5)
@@ -3662,7 +3661,6 @@ hook.Add("HUDShouldDraw", "limbo_l4d2_hide", function(name)
 	-- Suppress the stock contextual "Press E to pick up" hint. The Game Instructor
 	-- Framework now owns contextual pickup/rescue guidance for this HUD.
 	if name == "CHudHintDisplay" then return false end
-	if name == "CHudWeaponSelection" and CV_weaponmenu:GetBool() then return false end
 	if name ~= "CHudHealth" and name ~= "CHudBattery" then return end
 	local ply = LocalPlayer()
 	-- The custom local panel now has a normal-health fallback, so it can
@@ -3845,95 +3843,7 @@ local function DrawAmmo(me)
 	RT.DrawAmmo(clip, me:GetAmmoCount(ammoType))
 end
 
--- ----- L4D2-style weapon selector -----
-local weaponMenuUntil = 0
-local weaponMenuSelected = nil
-local weaponMenuWeapons = {}
-
-local function GetSelectableWeapons(ply)
-	local list = {}
-	for _, wep in ipairs(ply:GetWeapons()) do
-		if IsValid(wep) then list[#list + 1] = wep end
-	end
-	table.sort(list, function(a, b)
-		if a:GetSlot() == b:GetSlot() then return a:GetSlotPos() < b:GetSlotPos() end
-		return a:GetSlot() < b:GetSlot()
-	end)
-	return list
-end
-
-local function SelectL4DWeapon(ply, wep)
-	if not IsValid(wep) or not IsValid(ply) then return end
-	if input and input.SelectWeapon then input.SelectWeapon(wep) end
-	weaponMenuSelected = wep
-	weaponMenuUntil = CurTime() + 1.15
-end
-
-local function CycleL4DWeapon(ply, direction)
-	local list = GetSelectableWeapons(ply)
-	if #list == 0 then return end
-	local active = ply:GetActiveWeapon()
-	local index = 1
-	for i, wep in ipairs(list) do
-		if wep == active then index = i break end
-	end
-	index = ((index - 1 + direction) % #list) + 1
-	SelectL4DWeapon(ply, list[index])
-end
-
-hook.Add("PlayerBindPress", "limbo_l4d2_weapon_selector", function(ply, bind, pressed)
-	if not pressed or not CV_on:GetBool() or not CV_weaponmenu:GetBool() then return end
-	bind = string.lower(bind or "")
-	if bind == "invnext" then CycleL4DWeapon(ply, 1); return true end
-	if bind == "invprev" then CycleL4DWeapon(ply, -1); return true end
-	local slot = string.match(bind, "^slot([1-6])$")
-	if slot then
-		local list = GetSelectableWeapons(ply)
-		for _, wep in ipairs(list) do
-			if wep:GetSlot() == tonumber(slot) - 1 then
-				SelectL4DWeapon(ply, wep)
-				return true
-			end
-		end
-	end
-end)
-
-local function DrawL4DWeaponSelector(ply)
-	if not CV_weaponmenu:GetBool() or not IsValid(ply) or not ply:Alive() then return end
-	if CurTime() > weaponMenuUntil then return end
-	local list = GetSelectableWeapons(ply)
-	if #list == 0 then return end
-	local active = IsValid(weaponMenuSelected) and weaponMenuSelected or ply:GetActiveWeapon()
-	local selected = 1
-	for i, wep in ipairs(list) do if wep == active then selected = i break end end
-
-	local scale = math.Clamp(ScrH() / 900, 0.72, 1.25)
-	local rowW, rowH, gap = 300 * scale, 48 * scale, 5 * scale
-	local visible = math.min(#list, 5)
-	local first = math.Clamp(selected - math.floor(visible / 2), 1, math.max(1, #list - visible + 1))
-	local x = ScrW() - rowW - 34 * scale
-	local y = ScrH() * 0.38 - (visible * (rowH + gap)) * 0.5
-	for i = first, math.min(#list, first + visible - 1) do
-		local wep = list[i]
-		local rowY = y + (i - first) * (rowH + gap)
-		local isSelected = i == selected
-		local bgAlpha = isSelected and 225 or 145
-		draw.RoundedBox(3, x, rowY, rowW, rowH, Color(12, 13, 13, bgAlpha))
-		draw.RoundedBox(3, x, rowY, 4 * scale, rowH, isSelected and Color(190, 42, 28, 245) or Color(90, 90, 90, 180))
-		if wep.DrawWeaponSelection then
-			wep:DrawWeaponSelection(x + 10 * scale, rowY + 3 * scale, 58 * scale, 42 * scale, 255)
-		end
-		local name = wep.GetPrintName and wep:GetPrintName() or wep:GetClass()
-		if not isstring(name) or name == "" then name = wep:GetClass() end
-		draw.SimpleText(string.upper(name), "DermaDefaultBold", x + 78 * scale, rowY + 8 * scale,
-			Color(235, 235, 230, isSelected and 255 or 210), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-		local clip = wep:Clip1()
-		if clip >= 0 then
-			draw.SimpleText(tostring(clip), "DermaDefaultBold", x + rowW - 12 * scale, rowY + 8 * scale,
-				Color(205, 205, 195, isSelected and 255 or 180), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
-		end
-	end
-end
+-- Limbo's own weapon selector is left untouched.
 
 -- ----- main draw -----
 hook.Add("HUDPaint", "limbo_l4d2_draw", function()
@@ -3959,7 +3869,8 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 		RT.DrawLocal(vals, PortraitDrawer(me))
 	end
 
-	-- Keep the game's regular ammo HUD. The L4D2 ammo readout is intentionally disabled.
+	-- Keep Limbo's weapon selector. Draw the active weapon ammo readout on the right side.
+	DrawAmmo(me)
 
 	local selfOnly = GetConVar("limbo_l4d2_self_only")
 	local teamEnabled = CV_team:GetBool() and not (selfOnly and selfOnly:GetBool())
@@ -4012,7 +3923,6 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 		end
 	end
 
-	DrawL4DWeaponSelector(me)
 	RT.DrawPickup()
 end)
 
