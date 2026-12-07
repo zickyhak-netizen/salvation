@@ -1,39 +1,51 @@
-Limbo L4D2 HUD fixes + Game Instructor hints + green UI theme
+Limbo L4D2 HUD fixes + standalone hints + green UI theme
 
-Install
-1. Extract the existing limbo_l4d2hud_v4.zip into garrysmod/addons/limbo_l4d2hud_v4/.
-2. Copy the contents of this limbo_l4d2hud_v4 folder over that extracted folder, keeping the same paths.
-   - The client HUD file replaces lua/autorun/client/limbo_l4d2_port.lua.
-   - The server hint file goes in lua/autorun/server/limbo_l4d2_gi_hints.lua.
-3. Extract Game-Instructor-Framework-main.zip (included at the repository root) into
-   garrysmod/addons/Game-Instructor-Framework/. Keep its lua, materials, and sound folders.
-   The Limbo integration calls the framework's CreateGIVectorHint / RemoveGIVectorHint API
-   and uses its built-in help and pickup icons.
-4. Restart the server and clients.
+INSTALL THE CURRENT SOURCE FILES
+Do not rely on the older limbo_l4d2hud_v4.zip by itself. The fixes below are newer.
+Copy the contents of this limbo_l4d2hud_v4 folder into:
+  garrysmod/addons/limbo_l4d2hud_v4/
 
-What changed
-- The custom local-player panel now falls back to normal player health if LocalPlayer().organism is unavailable clientside.
-- The stock health/armor HUD is hidden while the replacement HUD is enabled, including when that fallback is used.
-- Missing HUD textures get a readable health-bar fallback.
-- No giant red downed overlay is drawn. Game Instructor handles rescue guidance.
-- Crouch and voice indicators are drawn instead of relying on unsupported panel controls.
-- Nearby dropped weapons and downed teammates use the actual Game Instructor Framework vector-hint API.
-- The integration uses the framework's built-in `help` and `pickup` icons.
-- Limbo's own weapon selector is left alone. The active weapon ammo readout is shown on the right side, above the local-player panel.
-- The stock CHudHintDisplay prompt (including the default E-to-pick-up text) is suppressed while this HUD is enabled; contextual pickup/rescue prompts are left to Game Instructor.
-- The local-player HUD is scaled to 140%, pinned to the bottom-right, and inset 48 screen pixels from the right edge.
-- Up to three teammate HUDs are shown along the bottom-left at the same scale. The nearest eligible teammates are used, so four player HUDs total can be visible including your own.
-- Teammate HUDs only appear within the client-side distance setting (default 1200 Source units; set to 0 for unlimited range). They use a 0.16-second fade transition and otherwise stay fully opaque or fully hidden.
-- HUD text now requests the L4D2 `Stubble bold` font by default (the font file itself is not bundled).
+Keep the exact folder structure. These three files must exist:
+  lua/autorun/client/limbo_l4d2_port.lua
+  lua/autorun/client/limbo_l4d2_hints.lua
+  lua/autorun/server/limbo_l4d2_gi_hints.lua
 
-Font note
-The HUD requests the `Stubble bold` family. To make it render as the actual L4D2 typeface, extract `stubble-bold.vfont` from your own Left 4 Dead 2 installation (`left4dead2/resource/`), convert it to a Windows-installable TTF using a VFONT converter, install that font in Windows, then fully restart Garry's Mod. A VFONT file itself cannot simply be installed as a normal Windows font. Conversion walkthrough: https://steamcommunity.com/sharedfiles/filedetails/?id=3232590568
+Restart the server and clients after copying.
 
-Useful settings
+HINTS
+- Contextual rescue and dropped-weapon hints now use their own small network/drawing system.
+- Game Instructor Framework is no longer required for these hints.
+- Hints appear as green labels when the target is on-screen and green arrows when it is off-screen.
+- Server console: limbo_l4d2_gi_status
+- Client console: limbo_l4d2_hints_status
+
+HEALTH
+- The HUD now displays Limbo's actual Player:Health() / Player:GetMaxHealth() value.
+- Blood, pain and broken limbs remain Limbo organism conditions. They no longer incorrectly replace the player's health percentage.
+- The health bar is drawn natively in green instead of using the original orange/red L4D2 health textures.
+
+HUD SETTINGS
   limbo_l4d2_hud 1
   limbo_l4d2_scale 0.8
   limbo_l4d2_teammates 1
   limbo_l4d2_teammate_distance 1200
-  limbo_l4d2_self_only 0   (server setting: 1 hides all teammate HUDs)
+  limbo_l4d2_self_only 0
   limbo_l4d2_ammo 1
   limbo_l4d2_pickups 1
+
+GREEN THEME
+The addon changes the L4D2 HUD and radial menu. Limbo's own scoreboard/settings menu is part of the gamemode source, not this addon. To recolor those base menus too, apply:
+  ../limbo_gamemode_green_theme.patch
+to your Limbo source tree. The existing cl_hud_radial_theme.patch is for:
+  lua/homigrad/cl_hud.lua
+
+The green gamemode patch changes the red scoreboard borders, player-list accents and volume slider to green. It does not change gameplay/team identity colors.
+
+FONT
+The HUD requests the L4D2 "Stubble bold" family. The font itself is not bundled.
+Extract stubble-bold.vfont from your own Left 4 Dead 2 installation
+(left4dead2/resource/), convert it to a Windows-installable TTF using a
+VFONT converter, install the TTF in Windows, then fully restart Garry's Mod.
+A VFONT file cannot simply be installed as a normal Windows font.
+Conversion walkthrough:
+https://steamcommunity.com/sharedfiles/filedetails/?id=3232590568
