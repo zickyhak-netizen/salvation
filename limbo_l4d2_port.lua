@@ -3563,22 +3563,13 @@ local function drawElements(list, rect, ax, ay, vals, headDrawer, animated, scal
 				elseif frac > 0.6 then bar, ticks = d.healthbar_image_high, d.healthbar_image_high_ticks
 				elseif frac > 0.3 then bar, ticks = d.healthbar_image_medium, d.healthbar_image_medium_ticks
 				else bar, ticks = d.healthbar_image_low, d.healthbar_image_low_ticks end
-				local m1, m2 = mat(bar), mat(ticks)
-				-- Crop the bar texture by UV instead of stretching it. If an asset
-				-- is missing, keep the health display readable with a native fallback.
-				if m1 and not m1:IsError() then
-					surface.SetMaterial(m1); surface.SetDrawColor(255, 255, 255, alpha)
-					surface.DrawTexturedRectUV(x, y, w * frac, h, 0, 0, frac, 1)
-				else
-					local c = frac > 0.6 and Color(65, 205, 90, alpha)
-						or (frac > 0.3 and Color(45, 155, 70, alpha) or Color(25, 105, 45, alpha))
-					draw.RoundedBox(2, x, y, w, h, Color(12, 12, 12, alpha))
-					if frac > 0 then draw.RoundedBox(2, x, y, w * frac, h, c) end
-				end
-				if m2 and not m2:IsError() then
-					surface.SetMaterial(m2); surface.SetDrawColor(255, 255, 255, alpha)
-					surface.DrawTexturedRect(x, y, w, h)
-				end
+				-- Always draw a native green bar. The original L4D2 material set
+				-- contains orange/red health states, which clash with Limbo's green UI.
+				local c = frac > 0.6 and Color(75, 220, 105, alpha)
+					or (frac > 0.3 and Color(45, 175, 80, alpha) or Color(25, 115, 55, alpha))
+				draw.RoundedBox(2, x, y, w, h, Color(8, 14, 9, alpha))
+				if frac > 0 then draw.RoundedBox(2, x, y, w * frac, h, c) end
+				draw.RoundedBox(2, x, y, w, 1, Color(125, 255, 155, math.floor(alpha * 0.35)))
 			elseif e.ctrl == "Label" then
 				local text
 				if e.field == "Name" then text = vals.Name or ""
@@ -3645,10 +3636,6 @@ local CV_team    = CreateClientConVar("limbo_l4d2_teammates", "1", true, false, 
 local CV_range   = CreateClientConVar("limbo_l4d2_teammate_distance", "1200", true, false, "Maximum distance for teammate HUDs in Source units; 0 = unlimited", 0, 10000)
 local CV_ammo    = CreateClientConVar("limbo_l4d2_ammo", "1", true, false, "Show the active weapon ammo readout on the right")
 local CV_sel     = CreateClientConVar("limbo_l4d2_team_sel", "", true, false, "SteamID64s of the teammates to show, comma separated (max 3)")
-local CV_pain    = CreateClientConVar("limbo_l4d2_pain_penalty", "200", true, false, "Pain at which the health bar loses 50%", 1, 2000)
-local CV_limb    = CreateClientConVar("limbo_l4d2_limb_penalty", "0.1", true, false, "Health lost per broken arm or leg", 0, 0.5)
-
-local BLOOD_MAX = 5000
 local MAX_TEAM = 3
 local TEAM_FADE_TIME = 0.16
 local teamFadeSlots = {}
@@ -3713,26 +3700,17 @@ end
 -- ----- health and condition -----
 -- Returns the health fraction shown on the bar, and whether the player is incapacitated.
 local function StateOf(ply)
+	-- Limbo's actual health system is Player:Health(). Blood, pain, pulse and
+	-- broken limbs are separate organism stats and must not replace HP here.
+	local maxHealth = math.max(1, ply:GetMaxHealth())
+	local health = math.Clamp(ply:Health() / maxHealth, 0, 1)
 	local org = ply.organism
-	if not istable(org) then
-		-- LocalPlayer's organism table is not consistently available clientside
-		-- on every Limbo build. Fall back to the replicated player health so
-		-- the local panel still draws instead of disappearing.
-		local maxHealth = math.max(1, ply:GetMaxHealth())
-		local health = math.Clamp(ply:Health() / maxHealth, 0, 1)
-		return health, not ply:Alive()
+	local down = not ply:Alive()
+	if istable(org) then
+		down = down or org.otrub == true
+			or (org.lleg == 1 and org.rleg == 1)
+			or (tonumber(org.consciousness) ~= nil and tonumber(org.consciousness) <= 0.4)
 	end
-	local blood = (org.blood or BLOOD_MAX) / BLOOD_MAX
-	local pain = org.pain or 0
-	local painLoss = math.Clamp(pain / math.max(1, CV_pain:GetFloat()), 0, 0.5)
-	local limbs = 0
-	for _, k in ipairs({"lleg", "rleg", "larm", "rarm"}) do
-		if org[k] == 1 then limbs = limbs + 1 end
-	end
-	local health = math.Clamp(blood - painLoss - limbs * CV_limb:GetFloat(), 0, 1)
-	local cantStand = org.lleg == 1 and org.rleg == 1
-	local unconscious = org.consciousness ~= nil and org.consciousness <= 0.4
-	local down = (org.otrub and true or false) or cantStand or unconscious
 	return health, down
 end
 
@@ -3770,11 +3748,11 @@ local function Teammates(me)
 	local range = CV_range:GetFloat()
 	local rangeSqr = range * range
 	for _, p in ipairs(player.GetAll()) do
-		if p ~= me and IsValid(p) and p.organism then
+		if p ~= me and IsValid(p) then
 			local id = p:SteamID64()
 			local wanted = hasSel and sel[id] or (not hasSel and p:Team() == me:Team())
 			local closeEnough = range <= 0 or p:GetPos():DistToSqr(me:GetPos()) <= rangeSqr
-			if wanted and closeEnough and (p:Alive() or p.organism.otrub) then table.insert(out, p) end
+			if wanted and closeEnough and p:Alive() then table.insert(out, p) end
 		end
 	end
 	-- Keep the three closest eligible teammates, so the available slots are useful.
