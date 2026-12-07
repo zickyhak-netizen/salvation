@@ -3429,7 +3429,7 @@ local ammoRect = {x = VW - 150, y = VH - 62, w = 140, h = 56}
 
 function RT.Init()
 	-- Local player: bottom-right, leaving the left side for teammate panels.
-	local base = {x = 0, y = VH - 120, w = 160, h = 120}
+	local base = {x = VW - 160, y = VH - 120, w = 160, h = 120}
 	localRect = rectOf(L.LocalDisplay, base, false)
 	localEls = buildChildren(L.LocalChildren, localRect)
 
