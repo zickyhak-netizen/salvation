@@ -10,17 +10,18 @@ Install
 4. Restart the server and clients.
 
 What changed
-- The stock health/armor HUD is only hidden when Limbo's organism data is available.
-- The custom HUD continues to draw while the local player is dead, instead of disappearing.
+- The custom local-player panel now falls back to normal player health if LocalPlayer().organism is unavailable clientside.
+- The stock health/armor HUD is hidden while the replacement HUD is enabled, including when that fallback is used.
 - Missing HUD textures get a readable health-bar fallback.
-- Downed and dead states now have visible overlays.
+- No giant red downed overlay is drawn. Game Instructor handles rescue guidance.
 - Crouch and voice indicators are drawn instead of relying on unsupported panel controls.
-- Nearby dropped weapons and downed teammates receive Game Instructor world hints.
-- Weapon hints are limited to the nearest 10 within range to avoid clutter.
+- Nearby dropped weapons and downed teammates use the actual Game Instructor Framework vector-hint API.
+- The integration uses the framework's built-in `help` and `pickup` icons.
+- The custom L4D2 ammo counter is disabled. The normal Garry's Mod/Limbo ammo HUD remains visible.
 
 Useful settings
   limbo_l4d2_hud 1
   limbo_l4d2_scale 0.8
   limbo_l4d2_teammates 1
-  limbo_l4d2_ammo 1
+  limbo_l4d2_ammo 0
   limbo_l4d2_pickups 1
