@@ -1,7 +1,7 @@
 --- cl_hud.orig.lua	2026-12-06 23:25:37.828634782 +0000
 +++ cl_hud.lua	2026-12-06 23:25:50.226774286 +0000
 @@ -189,6 +189,7 @@
- local colOption = Color(40, 0, 55, 152)
+ local colOption = Color(12, 28, 16, 205)
  local colWhite = Color(255, 255, 255, 255)
  local colWhiteTransparent = Color(55, 185, 85, 150)
 +hg.radialColors = {black = colBlack, option = colOption, white = colWhite, selected = colWhiteTransparent} -- theme hook (L4D2 menu skin)
