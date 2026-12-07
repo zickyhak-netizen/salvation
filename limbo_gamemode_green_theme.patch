@@ -1,6 +1,6 @@
 --- gamemodes/limbo/gamemode/cl_init.orig.lua
 +++ gamemodes/limbo/gamemode/cl_init.lua
-@@ -423,5 +423,5 @@
+@@ -423,4 +423,4 @@
  local colGray = Color(122,122,122,255)
 -local colBlue = Color(130,10,10)
 -local colBlueUp = Color(160,30,30)
