@@ -22,6 +22,10 @@ What changed
 - The custom L4D2 ammo counter is disabled. The normal Garry's Mod/Limbo ammo HUD remains visible.
 - The stock CHudHintDisplay prompt (including the default E-to-pick-up text) is suppressed while this HUD is enabled; contextual pickup/rescue prompts are left to Game Instructor.
 - The local-player HUD is 15% larger and inset 28 screen pixels from the left edge.
+- HUD text now requests the L4D2 `Stubble bold` font by default (the font file itself is not bundled).
+
+Font note
+The HUD requests the `Stubble bold` family. To make it render as the actual L4D2 typeface, extract `stubble-bold.vfont` from your own Left 4 Dead 2 installation (`left4dead2/resource/`), convert it to a Windows-installable TTF using a VFONT converter, install that font in Windows, then fully restart Garry's Mod. A VFONT file itself cannot simply be installed as a normal Windows font. The font conversion guide linked in the project notes explains the VFONT/TTF conversion process.
 
 Useful settings
   limbo_l4d2_hud 1
