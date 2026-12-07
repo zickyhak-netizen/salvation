@@ -1,4 +1,4 @@
-Limbo L4D2 HUD fixes + Game Instructor hints
+Limbo L4D2 HUD fixes + Game Instructor hints + green UI theme
 
 Install
 1. Extract the existing limbo_l4d2hud_v4.zip into garrysmod/addons/limbo_l4d2hud_v4/.
@@ -19,12 +19,11 @@ What changed
 - Crouch and voice indicators are drawn instead of relying on unsupported panel controls.
 - Nearby dropped weapons and downed teammates use the actual Game Instructor Framework vector-hint API.
 - The integration uses the framework's built-in `help` and `pickup` icons.
-- The custom L4D2 ammo counter is disabled. The normal Garry's Mod/Limbo ammo HUD remains visible.
+- Limbo's own weapon selector is left alone. The active weapon ammo readout is shown on the right side, above the local-player panel.
 - The stock CHudHintDisplay prompt (including the default E-to-pick-up text) is suppressed while this HUD is enabled; contextual pickup/rescue prompts are left to Game Instructor.
 - The local-player HUD is scaled to 140%, pinned to the bottom-right, and inset 48 screen pixels from the right edge.
 - Up to three teammate HUDs are shown along the bottom-left at the same scale. The nearest eligible teammates are used, so four player HUDs total can be visible including your own.
 - Teammate HUDs only appear within the client-side distance setting (default 1200 Source units; set to 0 for unlimited range). They use a 0.16-second fade transition and otherwise stay fully opaque or fully hidden.
-- The custom L4D2-style weapon selector replaces the stock weapon-selection overlay, supports mouse-wheel cycling and number-slot selection, and can be disabled with limbo_l4d2_weapon_menu 0.
 - HUD text now requests the L4D2 `Stubble bold` font by default (the font file itself is not bundled).
 
 Font note
@@ -36,6 +35,5 @@ Useful settings
   limbo_l4d2_teammates 1
   limbo_l4d2_teammate_distance 1200
   limbo_l4d2_self_only 0   (server setting: 1 hides all teammate HUDs)
-  limbo_l4d2_ammo 0
-  limbo_l4d2_weapon_menu 1
+  limbo_l4d2_ammo 1
   limbo_l4d2_pickups 1
