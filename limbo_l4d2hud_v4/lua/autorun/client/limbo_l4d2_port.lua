@@ -3963,9 +3963,10 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 
 	local selfOnly = GetConVar("limbo_l4d2_self_only")
 	local teamEnabled = CV_team:GetBool() and not (selfOnly and selfOnly:GetBool())
-	local wanted = {}
+	local wanted, wantedList = {}, {}
 	if teamEnabled then
-		for _, p in ipairs(Teammates(me)) do wanted[p:SteamID64()] = p end
+		wantedList = Teammates(me)
+		for _, p in ipairs(wantedList) do wanted[p:SteamID64()] = p end
 	end
 
 	-- Each of the three teammate slots has a binary target (shown/hidden).
@@ -3980,11 +3981,20 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 			teamFadeSlots[slot] = nil
 		end
 	end
-	for id, p in pairs(wanted) do
+	for _, p in ipairs(wantedList) do
+		local id = p:SteamID64()
+		local alreadySlotted = false
 		for slot = 1, MAX_TEAM do
-			if not teamFadeSlots[slot] then
-				teamFadeSlots[slot] = {player = p, alpha = 0, target = 255}
-				break
+			local state = teamFadeSlots[slot]
+			if state and state.player == p then alreadySlotted = true break end
+		end
+		if not alreadySlotted then
+			for slot = 1, MAX_TEAM do
+				if not teamFadeSlots[slot] then
+					teamFadeSlots[slot] = {player = p, alpha = 0, target = 255}
+					wanted[id] = nil
+					break
+				end
 			end
 		end
 	end
