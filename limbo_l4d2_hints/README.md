@@ -12,13 +12,26 @@ This is a separate Garry's Mod addon. Enable or disable **Limbo L4D2 Contextual 
 
 The Lua integration is included in this folder. The original framework archive is retained in the repository root for its binary material and sound assets. The asset folders still need to be copied from that archive into this addon before the hints can display correctly.
 
-## Hints
-- HELP marker for a downed teammate, using their Z-City appearance name (`PlayerName`) and the bulb icon.
-- PICK UP marker for nearby dropped weapons, preferring a gun/weapon/pistol icon when that icon exists in the framework assets.
-- E TO OPEN marker for nearby unlocked, closed doors.
-- Markers follow their target entities, use larger icons and text, and are spaced apart when close together.
-- Maximum display ranges: 1,600 units for downed teammates, 1,000 for dropped weapons, and 450 for doors.
-- Uses the framework icon named `bulb` when present, otherwise falls back to the first available icon.
+## Icon names
+The framework strips the `.png` extension when loading icons, so the expected files are:
+- `help.png`: helping a downed teammate
+- `door.png`: doors
+- `pistol.png`: weapons
+- `ammo.png`: ammunition
+- `health_small.png`: pills, needles, and similar small health items
+- `health_large.png`: medkits and major health items
+- `flashlight.png`: flashlights
+- `grenade.png`: grenades and explosives
+- `molotov.png`: molotovs
+- `skull.png`: brief death notifications
+- `press.png`: usable buttons
+
+## Hint behavior
+- Downed teammate, door, button, and pickup hints persist while their target remains relevant and in range.
+- Death notifications use the skull icon and disappear after 3 seconds.
+- Pickup markers follow their item. Downed-player and door markers follow their target.
+- Maximum display ranges: 1,600 units for downed teammates, 1,000 for pickups, and 450 for doors/buttons.
+- Teammate names use the Z-City appearance name when available.
 
 Server console: `limbo_l4d2_gi_status`
 
