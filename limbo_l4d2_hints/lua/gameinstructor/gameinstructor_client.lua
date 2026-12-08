@@ -1,73 +1,83 @@
 local HintsTable = {}
-local SmoothTargetX, SmoothTargetY = {}, {}
-local SmoothArrowX, SmoothArrowY = {}, {}
-local HintSoundPlayed, TimeReceived = {}, {}
+local HintSoundPlayed = {}
 
 net.Receive("GINetwork", function() HintsTable = net.ReadTable() or {} end)
 
 surface.CreateFont("HintFont", {
-    font = "Arial", extended = false, size = 20, weight = 500,
+    font = "Arial", extended = true, size = 25, weight = 700,
     antialias = true, shadow = true, outline = true
 })
 
 local ArrowTexture = Material("gi_arrow/arrow_up.png")
+local ICON_SIZE = 68
+local LABEL_GAP = 16
+local MIN_SEPARATION_Y = 74
+local MAX_LABEL_SHIFT = 210
 
 local function DisplayHints()
-    local NextY = 0
-    for key in pairs(TimeReceived) do
-        if not HintsTable[key] then
-            TimeReceived[key], HintSoundPlayed[key] = nil, nil
-            SmoothTargetX[key], SmoothTargetY[key] = nil, nil
-            SmoothArrowX[key], SmoothArrowY[key] = nil, nil
+    local ordered = {}
+    for id, hint in pairs(HintsTable) do
+        if hint and isvector(hint.position) then
+            ordered[#ordered + 1] = {id = id, hint = hint, screen = hint.position:ToScreen()}
         end
     end
 
-    for index, hint in pairs(HintsTable) do
-        if not hint or not isvector(hint.position) then continue end
-        local pos = hint.position:ToScreen()
-        local icon, label, sound = hint.icontype, hint.hinttext, hint.hintsound
-        if not GIIcons or not GIIcons[icon] then continue end
-        if not TimeReceived[index] then TimeReceived[index] = CurTime() end
+    table.sort(ordered, function(a, b)
+        return tostring(a.id) < tostring(b.id)
+    end)
 
-        local cx, cy = ScrW() / 2, ScrH() / 2
-        local angle = math.atan2(pos.y - cy, pos.x - cx)
-        local rotation = math.NormalizeAngle(-math.deg(angle)) - 90
-        local targetX = cx + math.cos(angle) * ScrH() * 0.25
-        local targetY = cy + math.sin(angle) * ScrH() * 0.25
-        local arrowX = cx + math.cos(angle) * ScrH() * 0.3
-        local arrowY = cy + math.sin(angle) * ScrH() * 0.3
+    local placed = {}
+    for _, item in ipairs(ordered) do
+        local id, hint, pos = item.id, item.hint, item.screen
+        local icon = hint.icontype
+        local material = GIIcons and GIIcons[icon]
+        if not material then continue end
 
-        if CurTime() < TimeReceived[index] + 2 then
-            SmoothTargetX[index], SmoothTargetY[index] = cx - 50, cy + 250 + NextY
-            SmoothArrowX[index], SmoothArrowY[index] = SmoothTargetX[index], SmoothTargetY[index]
-            surface.SetMaterial(GIIcons[icon])
-            surface.SetDrawColor(255, 255, 255, 255)
-            surface.DrawTexturedRectRotated(SmoothTargetX[index], SmoothTargetY[index], 50, 50, 0)
-            draw.SimpleText(label or "", "HintFont", SmoothTargetX[index] + 30, SmoothTargetY[index], color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            NextY = NextY + 65
-        elseif pos.x < 0 or pos.x > ScrW() or pos.y < 0 or pos.y > ScrH() then
-            SmoothTargetX[index] = Lerp(FrameTime() / 0.1, SmoothTargetX[index] or cx, targetX)
-            SmoothTargetY[index] = Lerp(FrameTime() / 0.1, SmoothTargetY[index] or cy, targetY)
-            SmoothArrowX[index] = Lerp(FrameTime() / 0.1, SmoothArrowX[index] or cx, arrowX)
-            SmoothArrowY[index] = Lerp(FrameTime() / 0.1, SmoothArrowY[index] or cy, arrowY)
-            surface.SetMaterial(GIIcons[icon])
-            surface.SetDrawColor(255, 255, 255, 255)
-            surface.DrawTexturedRectRotated(SmoothTargetX[index], SmoothTargetY[index], 50, 50, 0)
-            surface.SetMaterial(ArrowTexture)
-            surface.DrawTexturedRectRotated(SmoothArrowX[index], SmoothArrowY[index], 50, 50, rotation)
-        else
-            SmoothTargetX[index] = Lerp(FrameTime() / 0.1, SmoothTargetX[index] or cx, pos.x)
-            SmoothTargetY[index] = Lerp(FrameTime() / 0.1, SmoothTargetY[index] or cy, pos.y)
-            surface.SetMaterial(GIIcons[icon])
-            surface.SetDrawColor(255, 255, 255, 255)
-            surface.DrawTexturedRectRotated(SmoothTargetX[index], SmoothTargetY[index], 50, 50, 0)
-            draw.SimpleText(label or "", "HintFont", SmoothTargetX[index] + 30, SmoothTargetY[index], color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        local x, y = pos.x, pos.y
+        local offscreen = pos.x < 0 or pos.x > ScrW() or pos.y < 0 or pos.y > ScrH()
+        local centerX, centerY = ScrW() / 2, ScrH() / 2
+        if offscreen then
+            local angle = math.atan2(pos.y - centerY, pos.x - centerX)
+            local radius = math.min(ScrW(), ScrH()) * 0.34
+            x = math.Clamp(centerX + math.cos(angle) * radius, ICON_SIZE, ScrW() - ICON_SIZE)
+            y = math.Clamp(centerY + math.sin(angle) * radius, ICON_SIZE, ScrH() - ICON_SIZE)
         end
 
-        if not HintSoundPlayed[index] and sound and GISounds and GISounds[sound] then
-            surface.PlaySound(GISounds[sound])
-            HintSoundPlayed[index] = true
+        -- Spread nearby markers vertically so their labels remain readable.
+        local baseY = y
+        local shift = 0
+        local function overlaps(testY)
+            for _, p in ipairs(placed) do
+                if math.abs(x - p.x) < 260 and math.abs(testY - p.y) < MIN_SEPARATION_Y then
+                    return true
+                end
+            end
+            return false
         end
+        while overlaps(y + shift) and shift < MAX_LABEL_SHIFT do
+            shift = shift + MIN_SEPARATION_Y
+        end
+        y = math.Clamp(baseY + shift, 42, ScrH() - 42)
+        placed[#placed + 1] = {x = x, y = y}
+
+        surface.SetMaterial(material)
+        surface.SetDrawColor(255, 255, 255, 255)
+        surface.DrawTexturedRectRotated(x, y, ICON_SIZE, ICON_SIZE, 0)
+
+        local label = tostring(hint.hinttext or "")
+        local textX = x + ICON_SIZE * 0.62 + LABEL_GAP
+        local textY = y
+        draw.SimpleText(label, "HintFont", textX + 1, textY + 1, Color(0, 0, 0, 230), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(label, "HintFont", textX, textY, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+        if not HintSoundPlayed[id] and hint.hintsound and GISounds and GISounds[hint.hintsound] then
+            surface.PlaySound(GISounds[hint.hintsound])
+            HintSoundPlayed[id] = true
+        end
+    end
+
+    for id in pairs(HintSoundPlayed) do
+        if not HintsTable[id] then HintSoundPlayed[id] = nil end
     end
 end
 
