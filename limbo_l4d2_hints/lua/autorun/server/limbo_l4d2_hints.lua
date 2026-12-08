@@ -2,7 +2,7 @@
 if not SERVER then return end
 
 local MAX_PICKUP_HINTS = 12
-local PICKUP_RANGE = 1000
+local PICKUP_RANGE = 650
 local TEAMMATE_RANGE = 1600
 local INTERACT_RANGE = 450
 local activeHints = {}
@@ -58,9 +58,9 @@ local function FindIcon(name)
     return GIIcons and GIIcons[name] and name or nil
 end
 
-local function AddFrameworkHint(id, text, pos, icon, followEnt)
+local function AddFrameworkHint(id, text, pos, icon, followEnt, maxDistance)
     if not isfunction(CreateGIVectorHint) or not FindIcon(icon) then return false end
-    local ok = CreateGIVectorHint(icon, text, pos, nil, id, followEnt)
+    local ok = CreateGIVectorHint(icon, text, pos, nil, id, followEnt, nil, maxDistance)
     if ok then activeHints[id] = true end
     return ok == true
 end
@@ -213,7 +213,7 @@ local function UpdateHints()
                 local dist = NearestLivingDistanceSqr(pos, players, ply)
                 if dist and dist <= TEAMMATE_RANGE * TEAMMATE_RANGE then
                     local id = "limbo_rescue_" .. ply:EntIndex()
-                    if AddFrameworkHint(id, AppearanceName(ply) .. " is downed!", pos, helpIcon, ply) then
+                    if AddFrameworkHint(id, AppearanceName(ply) .. " is downed!", pos, helpIcon, ply, TEAMMATE_RANGE) then
                         current[id] = true
                     end
                 end
@@ -232,12 +232,12 @@ local function UpdateHints()
         if doorIcon and DOOR_CLASSES[class] and not DoorIsLocked(ent) and not DoorIsOpenOrMovingOpen(ent) then
             if dist and dist <= INTERACT_RANGE * INTERACT_RANGE then
                 local id = "limbo_door_" .. ent:EntIndex()
-                if AddFrameworkHint(id, "[E] TO OPEN", pos, doorIcon, ent) then current[id] = true end
+                if AddFrameworkHint(id, "[E] TO OPEN", pos, doorIcon, ent, INTERACT_RANGE) then current[id] = true end
             end
         elseif pressIcon and BUTTON_CLASSES[class] then
             if dist and dist <= INTERACT_RANGE * INTERACT_RANGE then
                 local id = "limbo_button_" .. ent:EntIndex()
-                if AddFrameworkHint(id, "[E] TO PRESS", pos, pressIcon, ent) then current[id] = true end
+                if AddFrameworkHint(id, "[E] TO PRESS", pos, pressIcon, ent, INTERACT_RANGE) then current[id] = true end
             end
         end
     end
@@ -260,7 +260,7 @@ local function UpdateHints()
     for i = 1, math.min(#pickups, MAX_PICKUP_HINTS) do
         local item = pickups[i]
         local id = "limbo_pickup_" .. item.ent:EntIndex()
-        if AddFrameworkHint(id, item.label, item.pos, item.icon, item.ent) then current[id] = true end
+        if AddFrameworkHint(id, item.label, item.pos, item.icon, item.ent, PICKUP_RANGE) then current[id] = true end
     end
 
     for id in pairs(activeHints) do
@@ -289,7 +289,13 @@ end)
 hook.Add("PlayerDeath", "LimboHints_DeathNotification", function(victim)
     if not IsValid(victim) or not FindIcon("skull") then return end
     local id = "limbo_death_" .. victim:EntIndex() .. "_" .. math.floor(CurTime() * 1000)
-    CreateGIVectorHint("skull", AppearanceName(victim) .. " died", victim:WorldSpaceCenter(), nil, id, nil, 3)
+    timer.Simple(0, function()
+        if not IsValid(victim) then return end
+        local ragdoll = victim:GetRagdollEntity()
+        local follow = IsValid(ragdoll) and ragdoll or nil
+        local pos = follow and follow:WorldSpaceCenter() or victim:WorldSpaceCenter()
+        CreateGIVectorHint("skull", AppearanceName(victim) .. " died", pos, nil, id, follow, 3, 2200)
+    end)
 end)
 
 local function StartLimboGIHints()
