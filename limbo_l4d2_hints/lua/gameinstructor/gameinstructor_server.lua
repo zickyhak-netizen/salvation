@@ -11,9 +11,12 @@ function CreateGIHint(icon, text, ent, snd)
     return true
 end
 
-function CreateGIVectorHint(icon, text, pos, snd, uniqueid)
+function CreateGIVectorHint(icon, text, pos, snd, uniqueid, followEnt)
     if not GIIcons or not GIIcons[icon] or text == nil or not isvector(pos) or uniqueid == nil then return false end
-    HintTable[uniqueid] = {position = pos, icontype = icon, hinttext = tostring(text), hintsound = snd}
+    HintTable[uniqueid] = {
+        position = pos, icontype = icon, hinttext = tostring(text),
+        hintsound = snd, followEnt = IsValid(followEnt) and followEnt or nil
+    }
     return true
 end
 
@@ -30,7 +33,15 @@ function RemoveGIVectorHint(uniqueid)
 end
 
 local function GatherHints()
-    local result = table.Copy(HintTable)
+    local result = {}
+    for id, hint in pairs(HintTable) do
+        local pos = hint.position
+        if IsValid(hint.followEnt) then pos = hint.followEnt:WorldSpaceCenter() end
+        result[id] = {
+            position = pos, icontype = hint.icontype,
+            hinttext = hint.hinttext, hintsound = hint.hintsound
+        }
+    end
     for _, ent in ipairs(ents.GetAll()) do
         if IsValid(ent) then
             local icon = ent:GetNWString("GIIcon", "")
