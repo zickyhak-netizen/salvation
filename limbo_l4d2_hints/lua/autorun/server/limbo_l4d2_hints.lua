@@ -6,6 +6,7 @@ local PICKUP_RANGE = 650
 local TEAMMATE_RANGE = 1600
 local INTERACT_RANGE = 450
 local activeHints = {}
+local pickedUpWeapons = setmetatable({}, {__mode = "k"})
 
 local DOOR_CLASSES = {
     prop_door_rotating = true,
@@ -104,7 +105,7 @@ local function IsPlayerOwned(ent)
 end
 
 local function GetPickupHint(ent)
-    if not IsValid(ent) or IsPlayerOwned(ent) then return nil end
+    if not IsValid(ent) or IsPlayerOwned(ent) or pickedUpWeapons[ent] then return nil end
     local class = string.lower(ent:GetClass() or "")
     local search = EntitySearchText(ent)
     local model = string.lower(ent:GetModel() or "")
@@ -278,18 +279,26 @@ local function ClearWeaponHint(wep)
     end
 end
 
-hook.Add("WeaponEquip", "LimboHints_ClearPickedUpWeapon", function(wep)
-    ClearWeaponHint(wep)
+hook.Add("WeaponEquip", "LimboHints_ClearPickedUpWeapon", function(wep, ply)
+    if IsValid(wep) then
+        pickedUpWeapons[wep] = true
+        ClearWeaponHint(wep)
+    end
 end)
 
-hook.Add("PlayerCanPickupWeapon", "LimboHints_ClearWeaponOnPickupAttempt", function(ply, wep)
-    if IsValid(ply) and IsValid(wep) then ClearWeaponHint(wep) end
+hook.Add("PlayerDroppedWeapon", "LimboHints_RestoreDroppedWeapon", function(ply, wep)
+    if IsValid(wep) then
+        pickedUpWeapons[wep] = nil
+        timer.Simple(0, function()
+            if IsValid(wep) then ClearWeaponHint(wep) end
+        end)
+    end
 end)
 
 hook.Add("PlayerDeath", "LimboHints_DeathNotification", function(victim)
     if not IsValid(victim) or not FindIcon("skull") then return end
     local id = "limbo_death_" .. victim:EntIndex() .. "_" .. math.floor(CurTime() * 1000)
-    timer.Simple(0, function()
+    timer.Simple(0.1, function()
         if not IsValid(victim) then return end
         local ragdoll = victim:GetRagdollEntity()
         local follow = IsValid(ragdoll) and ragdoll or nil
