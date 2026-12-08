@@ -11,11 +11,13 @@ function CreateGIHint(icon, text, ent, snd)
     return true
 end
 
-function CreateGIVectorHint(icon, text, pos, snd, uniqueid, followEnt)
+-- duration is optional. Omit it for persistent world hints.
+function CreateGIVectorHint(icon, text, pos, snd, uniqueid, followEnt, duration)
     if not GIIcons or not GIIcons[icon] or text == nil or not isvector(pos) or uniqueid == nil then return false end
     HintTable[uniqueid] = {
         position = pos, icontype = icon, hinttext = tostring(text),
-        hintsound = snd, followEnt = IsValid(followEnt) and followEnt or nil
+        hintsound = snd, followEnt = IsValid(followEnt) and followEnt or nil,
+        expiresAt = duration and (CurTime() + math.max(0, tonumber(duration) or 0)) or nil
     }
     return true
 end
@@ -35,12 +37,16 @@ end
 local function GatherHints()
     local result = {}
     for id, hint in pairs(HintTable) do
-        local pos = hint.position
-        if IsValid(hint.followEnt) then pos = hint.followEnt:WorldSpaceCenter() end
-        result[id] = {
-            position = pos, icontype = hint.icontype,
-            hinttext = hint.hinttext, hintsound = hint.hintsound
-        }
+        if hint.expiresAt and CurTime() >= hint.expiresAt then
+            HintTable[id] = nil
+        else
+            local pos = hint.position
+            if IsValid(hint.followEnt) then pos = hint.followEnt:WorldSpaceCenter() end
+            result[id] = {
+                position = pos, icontype = hint.icontype,
+                hinttext = hint.hinttext, hintsound = hint.hintsound
+            }
+        end
     end
     for _, ent in ipairs(ents.GetAll()) do
         if IsValid(ent) then
