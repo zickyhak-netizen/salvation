@@ -3714,10 +3714,13 @@ local function StateOf(ply)
 	return health, down
 end
 
-local function ValsFor(ply)
+local function ValsFor(ply, isLocal)
 	local health, down = StateOf(ply)
+	local appearanceName = ply:GetNWString("PlayerName", "")
+	if appearanceName == "" and istable(ply.CurAppearance) then appearanceName = tostring(ply.CurAppearance.AName or "") end
+	if appearanceName == "" then appearanceName = ply:Nick() end
 	return {
-		Name = ply:Nick(),
+		Name = isLocal and "" or appearanceName,
 		Health = health,
 		HealthNumber = tostring(math.ceil(health * 100)),
 		Incapacitated = down,
@@ -3790,7 +3793,7 @@ local function OpenTeamMenu()
 			local cb = vgui.Create("DCheckBoxLabel", scroll)
 			cb:Dock(TOP)
 			cb:DockMargin(4, 4, 4, 0)
-			cb:SetText(p:Nick())
+			cb:SetText(p:GetNWString("PlayerName", "") ~= "" and p:GetNWString("PlayerName") or p:Nick())
 			cb:SetValue(ids[p:SteamID64()] and true or false)
 			cb.sid = p:SteamID64()
 			cb.OnChange = function(self, val)
@@ -3848,7 +3851,7 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 	RT.Update(CurTime())
 
 	do
-		local vals = ValsFor(me)
+		local vals = ValsFor(me, true)
 		-- Damage/restore events follow the health bar, not raw blood.
 		if me:Alive() then
 			if lastHealth then
@@ -3909,7 +3912,7 @@ hook.Add("HUDPaint", "limbo_l4d2_draw", function()
 			state.alpha = math.Approach(state.alpha, state.target, fadeStep)
 			if state.alpha > 0 then
 				local p = state.player
-				RT.DrawTeammate(slot, ValsFor(p), PortraitDrawer(p, state.alpha), state.alpha)
+				RT.DrawTeammate(slot, ValsFor(p, false), PortraitDrawer(p, state.alpha), state.alpha)
 			elseif state.target == 0 then
 				teamFadeSlots[slot] = nil
 			end
