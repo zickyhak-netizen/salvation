@@ -34,7 +34,7 @@ local function DisplayHints()
         if not material then continue end
 
         local x, y = pos.x, pos.y
-        local offscreen = pos.x < 0 or pos.x > ScrW() or pos.y < 0 or pos.y > ScrH()
+        local offscreen = not pos.visible or pos.x < 0 or pos.x > ScrW() or pos.y < 0 or pos.y > ScrH()
         local centerX, centerY = ScrW() / 2, ScrH() / 2
         if offscreen then
             local angle = math.atan2(pos.y - centerY, pos.x - centerX)
