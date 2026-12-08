@@ -3,8 +3,8 @@
 -- Options, callbacks, selection logic and controls are not touched.
 
 local presets = {
-	l4d2   = {black = "0 0 0 190", option = "12 28 16 205", white = "230 255 235 255", selected = "55 220 105 230", font = "LimboL4D2_Menu"},
-	zcity  = {black = "0 0 0 190", option = "12 28 16 205", white = "230 255 235 255", selected = "55 205 95 220", font = "HomigradFont"},
+	l4d2   = {black = "0 0 0 170", option = "20 20 20 170", white = "255 255 255 255", selected = "55 205 90 210", font = "LimboL4D2_Menu"},
+	zcity  = {black = "0 0 0 152", option = "40 0 55 152", white = "255 255 255 255", selected = "55 185 85 150", font = "HomigradFont"},
 }
 
 local cvEnable  = CreateClientConVar("limbo_l4d2_menu", "1", true, false, "Use the L4D2-style radial menu skin")
@@ -28,10 +28,9 @@ local function SetInPlace(c, str, fallback)
 end
 
 local function Apply()
-	if not hg or not istable(hg.radialColors) then return false end
+	if not hg or not hg.radialColors then return end
 	local p = presets[cvPreset:GetString()] or presets.l4d2
 	local rc = hg.radialColors
-	if not IsColor(rc.black) or not IsColor(rc.option) or not IsColor(rc.white) or not IsColor(rc.selected) then return false end
 
 	SetInPlace(rc.black,    cvBlack:GetString(),  p.black)
 	SetInPlace(rc.option,   cvOption:GetString(), p.option)
@@ -41,25 +40,18 @@ local function Apply()
 	local fontName = cvFont:GetString() ~= "" and cvFont:GetString() or p.font
 	if cvEnable:GetBool() then
 		if fontName == "LimboL4D2_Menu" then
-			surface.CreateFont("LimboL4D2_Menu", {font = "Stubble bold", size = cvFontSz:GetInt(), weight = 800, antialias = true, outline = true})
+			surface.CreateFont("LimboL4D2_Menu", {font = "Bahnschrift", size = cvFontSz:GetInt(), weight = 600, antialias = true})
 		end
 		hg.radialFont = fontName
 	else
 		hg.radialFont = nil
-		SetInPlace(rc.black, "", "0 0 0 152")
-		SetInPlace(rc.option, "", "40 0 55 152")
-		SetInPlace(rc.white, "", "255 255 255 255")
-		SetInPlace(rc.selected, "", "176 40 40 100")
+		hg.radialColors.black.r, hg.radialColors.black.g, hg.radialColors.black.b, hg.radialColors.black.a = 0, 0, 0, 152
 	end
-	return true
 end
 
 for _, cv in ipairs({cvEnable, cvPreset, cvBlack, cvOption, cvWhite, cvSelect, cvFont, cvFontSz}) do
 	cvars.AddChangeCallback(cv:GetName(), function() Apply() end, "limbo_l4d2_menu_theme")
 end
 
-hook.Add("InitPostEntity", "limbo_l4d2_menu_theme_init", function() timer.Simple(0, Apply) end)
-hook.Add("Think", "limbo_l4d2_menu_theme_wait", function()
-	if Apply() then hook.Remove("Think", "limbo_l4d2_menu_theme_wait") end
-end)
+hook.Add("InitPostEntity", "limbo_l4d2_menu_theme", Apply)
 timer.Simple(1, Apply)
