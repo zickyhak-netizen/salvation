@@ -1,29 +1,20 @@
-Limbo L4D2 HUD source + Game Instructor Framework integration
+Limbo L4D2 HUD
 
-GAME INSTRUCTOR FRAMEWORK
-The Game Instructor Framework is included as source under:
-  Game-Instructor-Framework/
+INSTALL
+Place the limbo_l4d2hud_v4 folder in garrysmod/addons/ to install the HUD.
 
-Its original archive is also retained at the repository root:
-  Game-Instructor-Framework-main.zip
+CONTEXTUAL HINTS
+Hints are a separate optional addon in:
+  limbo_l4d2_hints/
 
-Keep the archive's materials/gi_icons/, materials/gi_arrow/, and sound/gi_sounds/ assets with the addon. The extracted Lua files are arranged under Game-Instructor-Framework/lua/ and use the framework API:
-  CreateGIHint(icon, text, entity, sound)
-  CreateGIVectorHint(icon, text, vector, sound, uniqueid)
-  RemoveGIHint(entity)
-  RemoveGIVectorHint(uniqueid)
+Install that folder separately in garrysmod/addons/ if you want the hints. You can enable or disable it independently of the HUD by enabling or disabling the Limbo L4D2 Contextual Hints addon.
 
-LIMBO HINTS
-The Limbo contextual hints now call CreateGIVectorHint / RemoveGIVectorHint from the Game Instructor Framework. The separate standalone Limbo hint renderer and its private network channel have been removed.
-- Downed teammates show a HELP hint.
-- Nearby dropped weapons show a PICK UP hint.
-- Hints are removed when their targets are no longer eligible.
-- The framework handles the HUD labels, off-screen arrows, icon materials and networking.
+The hints addon includes its own Game Instructor Framework Lua integration. Its original archive is retained at the repository root as Game-Instructor-Framework-main.zip. Before use, copy the archive's materials/gi_icons/, materials/gi_arrow/, and sound/gi_sounds/ folders into limbo_l4d2_hints/ so the framework has its required icon, arrow, and sound assets.
 
-Server console:
+The hints addon currently provides HELP markers for downed teammates, PICK UP markers for dropped weapons, and E TO OPEN markers for nearby unlocked doors. It has not yet been runtime-tested in Garry's Mod.
+
+Server console command:
   limbo_l4d2_gi_status
 
-The generic framework icon used by these Limbo hints is "bulb". The framework's icon and arrow material assets must be present.
-
 HUD / MENU
-This folder contains the L4D2 HUD port and its existing radial menu theme. It does not modify Limbo's in-game menus.
+The HUD folder contains the L4D2 HUD port and its existing radial menu theme. It does not modify Limbo's in-game menus.
