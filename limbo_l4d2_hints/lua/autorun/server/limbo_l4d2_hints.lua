@@ -1,16 +1,22 @@
 -- Optional Limbo contextual hints. This file lives in its own addon.
 if not SERVER then return end
 
-local MAX_WEAPON_HINTS = 10
-local WEAPON_RANGE = 1000
+local MAX_PICKUP_HINTS = 12
+local PICKUP_RANGE = 1000
 local TEAMMATE_RANGE = 1600
-local DOOR_RANGE = 450
+local INTERACT_RANGE = 450
 local activeHints = {}
 
 local DOOR_CLASSES = {
     prop_door_rotating = true,
     func_door = true,
     func_door_rotating = true
+}
+
+local BUTTON_CLASSES = {
+    func_button = true,
+    func_rot_button = true,
+    prop_button = true
 }
 
 local function IsDowned(ply)
@@ -33,19 +39,30 @@ local function NearestLivingDistanceSqr(pos, players, excluded)
     return nearest
 end
 
-local function IsDroppedWeapon(ent)
-    local isWeapon = ent.IsWeapon and ent:IsWeapon() or false
-    if not isWeapon and string.StartWith(ent:GetClass(), "weapon_") then isWeapon = true end
-    if not isWeapon then return false end
-    local owner = ent.GetOwner and ent:GetOwner() or nil
-    return not (IsValid(owner) and owner:IsPlayer())
+local function CleanText(value, maxLength)
+    value = tostring(value or "")
+    value = string.gsub(value, "[%c]", "")
+    return string.sub(value, 1, maxLength or 42)
 end
 
-local function WeaponName(ent)
-    local name = ent.PrintName
-    if (type(name) ~= "string" or name == "") and ent.GetPrintName then name = ent:GetPrintName() end
-    if type(name) ~= "string" or name == "" then name = ent:GetClass() end
-    return string.sub(string.gsub(name, "[%c]", ""), 1, 42)
+local function AppearanceName(ply)
+    local name = ply:GetNWString("PlayerName", "")
+    if name == "" and istable(ply.CurAppearance) then
+        name = tostring(ply.CurAppearance.AName or "")
+    end
+    if name == "" then name = ply:Nick() end
+    return CleanText(name, 32)
+end
+
+local function FindIcon(name)
+    return GIIcons and GIIcons[name] and name or nil
+end
+
+local function AddFrameworkHint(id, text, pos, icon, followEnt)
+    if not isfunction(CreateGIVectorHint) or not FindIcon(icon) then return false end
+    local ok = CreateGIVectorHint(icon, text, pos, nil, id, followEnt)
+    if ok then activeHints[id] = true end
+    return ok == true
 end
 
 local function ReadDoorValue(ent, key)
@@ -66,88 +83,127 @@ end
 local function DoorIsOpenOrMovingOpen(ent)
     local class = ent:GetClass()
     if class == "func_door" then
-        -- Toggle-door states: top=0, bottom=1, going up=2, going down=3.
         local state = tonumber(ReadDoorValue(ent, "m_toggle_state"))
         return state == 0 or state == 2
     end
-
-    -- Rotating doors expose CLOSED=0, OPENING=1, OPEN=2, CLOSING=3.
     local state = tonumber(ReadDoorValue(ent, "m_eDoorState"))
     return state == 1 or state == 2
 end
 
-local function FindIcon(names, fallback)
-    if not GIIcons then return fallback end
-    for _, name in ipairs(names) do
-        if GIIcons[name] then return name end
-    end
-    return fallback and GIIcons[fallback] and fallback or nil
+local function EntitySearchText(ent)
+    local class = ent:GetClass() or ""
+    local model = ent:GetModel() or ""
+    local printName = ent.PrintName or ""
+    if printName == "" and ent.GetPrintName then printName = ent:GetPrintName() or "" end
+    return string.lower(class .. " " .. model .. " " .. tostring(printName))
 end
 
-local function AppearanceName(ply)
-    local name = ply:GetNWString("PlayerName", "")
-    if name == "" and istable(ply.CurAppearance) then
-        name = tostring(ply.CurAppearance.AName or "")
-    end
-    if name == "" then name = ply:Nick() end
-    return string.sub(string.gsub(name, "[%c]", ""), 1, 32)
+local function IsPlayerOwned(ent)
+    local owner = ent.GetOwner and ent:GetOwner() or nil
+    return IsValid(owner) and owner:IsPlayer()
 end
 
-local function AddFrameworkHint(id, text, pos, icon, followEnt)
-    if not isfunction(CreateGIVectorHint) or not icon then return false end
-    local ok = CreateGIVectorHint(icon, text, pos, nil, id, followEnt)
-    if ok then activeHints[id] = true end
-    return ok == true
+local function GetPickupHint(ent)
+    if not IsValid(ent) or IsPlayerOwned(ent) then return nil end
+    local class = string.lower(ent:GetClass() or "")
+    local search = EntitySearchText(ent)
+
+    -- Keep these checks ordered: special pickups must not become generic weapons.
+    if string.find(search, "molotov", 1, true) then
+        return "molotov", "PICK UP: MOLOTOV"
+    end
+    if string.find(search, "grenade", 1, true) or string.find(search, "frag", 1, true)
+        or string.find(search, "pipebomb", 1, true) then
+        return "grenade", "PICK UP: GRENADE"
+    end
+    if string.find(search, "flashlight", 1, true) then
+        return "flashlight", "PICK UP: FLASHLIGHT"
+    end
+    if string.find(search, "ammo", 1, true) or string.StartWith(class, "item_ammo") then
+        return "ammo", "PICK UP: AMMO"
+    end
+    if string.find(search, "pill", 1, true) or string.find(search, "needle", 1, true)
+        or string.find(search, "syringe", 1, true) or string.find(search, "adrenaline", 1, true) then
+        return "health_small", "PICK UP: MEDICINE"
+    end
+    if string.find(search, "medkit", 1, true) or string.find(search, "healthkit", 1, true)
+        or string.find(search, "health_large", 1, true) then
+        return "health_large", "PICK UP: MEDKIT"
+    end
+
+    local isWeapon = (ent.IsWeapon and ent:IsWeapon()) or string.StartWith(class, "weapon_")
+    if isWeapon then
+        return "pistol", "PICK UP: " .. CleanText(ent.PrintName ~= "" and ent.PrintName or class, 42)
+    end
+
+    -- Common Source/L4D-style health pickup class names.
+    if string.find(class, "health", 1, true) then
+        return "health_large", "PICK UP: HEALTH"
+    end
+    return nil
 end
 
 local function UpdateHints()
     if not isfunction(CreateGIVectorHint) then return end
-    local helpIcon = FindIcon({"bulb", "lightbulb"}, "bulb")
-    local gunIcon = FindIcon({"gun", "weapon", "pistol", "firearm"}, helpIcon)
-    local doorIcon = FindIcon({"door", "door_open", "use"}, helpIcon)
-    if not helpIcon then return end
-
     local players = player.GetAll()
     local current = {}
 
-    for _, ply in ipairs(players) do
-        if IsDowned(ply) then
-            local pos = ply:WorldSpaceCenter()
-            local dist = NearestLivingDistanceSqr(pos, players, ply)
-            if dist and dist <= TEAMMATE_RANGE * TEAMMATE_RANGE then
-                local id = "limbo_rescue_" .. ply:EntIndex()
-                if AddFrameworkHint(id, AppearanceName(ply) .. " is downed!", pos, helpIcon, ply) then current[id] = true end
+    local helpIcon = FindIcon("help")
+    if helpIcon then
+        for _, ply in ipairs(players) do
+            if IsDowned(ply) then
+                local pos = ply:WorldSpaceCenter()
+                local dist = NearestLivingDistanceSqr(pos, players, ply)
+                if dist and dist <= TEAMMATE_RANGE * TEAMMATE_RANGE then
+                    local id = "limbo_rescue_" .. ply:EntIndex()
+                    if AddFrameworkHint(id, AppearanceName(ply) .. " is downed!", pos, helpIcon, ply) then
+                        current[id] = true
+                    end
+                end
             end
         end
     end
 
+    local doorIcon = FindIcon("door")
+    local pressIcon = FindIcon("press")
     for _, ent in ipairs(ents.GetAll()) do
-        if IsValid(ent) and DOOR_CLASSES[ent:GetClass()] and not DoorIsLocked(ent) and not DoorIsOpenOrMovingOpen(ent) then
-            local pos = ent:WorldSpaceCenter()
-            local dist = NearestLivingDistanceSqr(pos, players)
-            if dist and dist <= DOOR_RANGE * DOOR_RANGE then
+        if not IsValid(ent) then continue end
+        local class = ent:GetClass()
+        local pos = ent:WorldSpaceCenter()
+        local dist = NearestLivingDistanceSqr(pos, players)
+
+        if doorIcon and DOOR_CLASSES[class] and not DoorIsLocked(ent) and not DoorIsOpenOrMovingOpen(ent) then
+            if dist and dist <= INTERACT_RANGE * INTERACT_RANGE then
                 local id = "limbo_door_" .. ent:EntIndex()
                 if AddFrameworkHint(id, "[E] TO OPEN", pos, doorIcon, ent) then current[id] = true end
             end
-        end
-    end
-
-    local weapons = {}
-    for _, ent in ipairs(ents.GetAll()) do
-        if IsValid(ent) and IsDroppedWeapon(ent) then
-            local pos = ent:WorldSpaceCenter()
-            local dist = NearestLivingDistanceSqr(pos, players)
-            if dist and dist <= WEAPON_RANGE * WEAPON_RANGE then
-                weapons[#weapons + 1] = {ent = ent, pos = pos, dist = dist}
+        elseif pressIcon and BUTTON_CLASSES[class] then
+            if dist and dist <= INTERACT_RANGE * INTERACT_RANGE then
+                local id = "limbo_button_" .. ent:EntIndex()
+                if AddFrameworkHint(id, "[E] TO PRESS", pos, pressIcon, ent) then current[id] = true end
             end
         end
     end
-    table.sort(weapons, function(a, b) return a.dist < b.dist end)
 
-    for i = 1, math.min(#weapons, MAX_WEAPON_HINTS) do
-        local item = weapons[i]
+    local pickups = {}
+    for _, ent in ipairs(ents.GetAll()) do
+        if IsValid(ent) then
+            local icon, label = GetPickupHint(ent)
+            if icon and FindIcon(icon) then
+                local pos = ent:WorldSpaceCenter()
+                local dist = NearestLivingDistanceSqr(pos, players)
+                if dist and dist <= PICKUP_RANGE * PICKUP_RANGE then
+                    pickups[#pickups + 1] = {ent = ent, pos = pos, dist = dist, icon = icon, label = label}
+                end
+            end
+        end
+    end
+    table.sort(pickups, function(a, b) return a.dist < b.dist end)
+
+    for i = 1, math.min(#pickups, MAX_PICKUP_HINTS) do
+        local item = pickups[i]
         local id = "limbo_pickup_" .. item.ent:EntIndex()
-        if AddFrameworkHint(id, "PICK UP: " .. WeaponName(item.ent), item.pos, gunIcon, item.ent) then current[id] = true end
+        if AddFrameworkHint(id, item.label, item.pos, item.icon, item.ent) then current[id] = true end
     end
 
     for id in pairs(activeHints) do
@@ -156,8 +212,6 @@ local function UpdateHints()
     activeHints = current
 end
 
-
--- Remove a pickup marker as soon as the game confirms the weapon was collected.
 local function ClearWeaponHint(wep)
     if not IsValid(wep) then return end
     local id = "limbo_pickup_" .. wep:EntIndex()
@@ -167,14 +221,18 @@ local function ClearWeaponHint(wep)
     end
 end
 
-hook.Add("WeaponEquip", "LimboHints_ClearPickedUpWeapon", function(wep, ply)
+hook.Add("WeaponEquip", "LimboHints_ClearPickedUpWeapon", function(wep)
     ClearWeaponHint(wep)
 end)
 
 hook.Add("PlayerCanPickupWeapon", "LimboHints_ClearWeaponOnPickupAttempt", function(ply, wep)
-    if IsValid(ply) and IsValid(wep) then
-        ClearWeaponHint(wep)
-    end
+    if IsValid(ply) and IsValid(wep) then ClearWeaponHint(wep) end
+end)
+
+hook.Add("PlayerDeath", "LimboHints_DeathNotification", function(victim)
+    if not IsValid(victim) or not FindIcon("skull") then return end
+    local id = "limbo_death_" .. victim:EntIndex() .. "_" .. math.floor(CurTime() * 1000)
+    CreateGIVectorHint("skull", AppearanceName(victim) .. " died", victim:WorldSpaceCenter(), nil, id, nil, 3)
 end)
 
 local function StartLimboGIHints()
