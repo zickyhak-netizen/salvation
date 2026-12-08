@@ -58,6 +58,49 @@ local function WeaponName(ent)
     return string.sub(string.gsub(name, "[%c]", ""), 1, 42)
 end
 
+local DOOR_RANGE = 450
+
+local DOOR_CLASSES = {
+    prop_door_rotating = true,
+    func_door = true,
+    func_door_rotating = true
+}
+
+local function IsDoor(ent)
+    return IsValid(ent) and DOOR_CLASSES[ent:GetClass()] == true
+end
+
+local function DoorIsLocked(ent)
+    local locked = ent:GetInternalVariable("m_bLocked")
+    if locked == nil and ent.GetSaveTable then
+        local save = ent:GetSaveTable()
+        locked = istable(save) and save.m_bLocked or nil
+    end
+
+    -- Some door entities expose their lock state through a different networked
+    -- field. Treat any explicit locked state as locked; unknown means usable.
+    if locked == true or locked == 1 then return true end
+    if ent.GetNWBool and ent:GetNWBool("locked", false) then return true end
+    return false
+end
+
+local function DoorIsOpen(ent)
+    local state = ent:GetInternalVariable("m_eDoorState")
+    if state == nil then state = ent:GetInternalVariable("m_toggle_state") end
+    if state == nil and ent.GetSaveTable then
+        local save = ent:GetSaveTable()
+        if istable(save) then
+            state = save.m_eDoorState
+            if state == nil then state = save.m_toggle_state end
+        end
+    end
+
+    -- Source door states: 0 is closed, 1/2 are opening/open, 3 is closing.
+    -- Avoid showing "E TO OPEN" while the door is already open or moving open.
+    if tonumber(state) == 1 or tonumber(state) == 2 then return true end
+    return false
+end
+
 local function AddFrameworkHint(id, text, pos)
     if not isfunction(CreateGIVectorHint) then return end
     CreateGIVectorHint("bulb", text, pos, nil, id)
@@ -78,6 +121,20 @@ local function UpdateHints()
                 local id = "limbo_rescue_" .. ply:EntIndex()
                 current[id] = true
                 AddFrameworkHint(id, "HELP: " .. string.sub(ply:Nick(), 1, 32), pos)
+            end
+        end
+    end
+
+    -- Doors use the same Game Instructor vector-hint system. Locked doors
+    -- deliberately receive no hint.
+    for _, ent in ipairs(ents.GetAll()) do
+        if IsDoor(ent) and not DoorIsLocked(ent) and not DoorIsOpen(ent) then
+            local pos = ent:WorldSpaceCenter()
+            local dist = NearestLivingDistanceSqr(pos, players)
+            if dist and dist <= DOOR_RANGE * DOOR_RANGE then
+                local id = "limbo_door_" .. ent:EntIndex()
+                current[id] = true
+                AddFrameworkHint(id, "[E] TO OPEN", pos)
             end
         end
     end
