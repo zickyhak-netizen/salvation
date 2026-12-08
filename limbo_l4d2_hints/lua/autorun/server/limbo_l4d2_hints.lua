@@ -107,28 +107,76 @@ local function GetPickupHint(ent)
     if not IsValid(ent) or IsPlayerOwned(ent) then return nil end
     local class = string.lower(ent:GetClass() or "")
     local search = EntitySearchText(ent)
+    local model = string.lower(ent:GetModel() or "")
 
-    -- Keep these checks ordered: special pickups must not become generic weapons.
-    if string.find(search, "molotov", 1, true) then
+    -- Chudmorse / Z-City thrown entities and held SWEPs.
+    if class == "ent_hg_molotov" or string.find(search, "molotov", 1, true) then
         return "molotov", "PICK UP: MOLOTOV"
     end
-    if string.find(search, "grenade", 1, true) or string.find(search, "frag", 1, true)
-        or string.find(search, "pipebomb", 1, true) then
+
+    if class == "ent_hg_grenade" or string.find(class, "ent_hg_grenade", 1, true)
+        or string.find(class, "weapon_hg_grenade", 1, true)
+        or string.find(class, "weapon_hg_f1", 1, true)
+        or string.find(class, "weapon_hg_pipebomb", 1, true)
+        or string.find(class, "weapon_hg_rgd", 1, true)
+        or string.find(search, "grenade", 1, true)
+        or string.find(search, "frag", 1, true)
+        or string.find(search, "pipebomb", 1, true)
+        or string.find(search, "flashbang", 1, true)
+        or string.find(search, "smokenade", 1, true)
+        or string.find(search, "incendiary", 1, true) then
         return "grenade", "PICK UP: GRENADE"
     end
-    if string.find(search, "flashlight", 1, true) then
+
+    if class == "hg_flashlight" or string.find(search, "flashlight", 1, true) then
         return "flashlight", "PICK UP: FLASHLIGHT"
     end
-    if string.find(search, "ammo", 1, true) or string.StartWith(class, "item_ammo") then
-        return "ammo", "PICK UP: AMMO"
+
+    -- Chudmorse uses ammo_base for loose ammunition boxes, with AmmoType/AmmoCount
+    -- stored on the entity rather than an item_ammo class name.
+    if class == "ammo_base" or class == "weapon_ammocrate"
+        or string.find(class, "ammo", 1, true)
+        or string.find(search, "ammo", 1, true) then
+        return "ammo", "PICK UP: AMMUNITION"
     end
-    if string.find(search, "pill", 1, true) or string.find(search, "needle", 1, true)
-        or string.find(search, "syringe", 1, true) or string.find(search, "adrenaline", 1, true) then
+
+    -- Large medical supplies first, so medkits/blood bags do not fall into small meds.
+    if class == "weapon_medkit_sh" or class == "weapon_bloodbag"
+        or string.find(search, "medkit", 1, true)
+        or string.find(search, "healthkit", 1, true)
+        or string.find(search, "bloodbag", 1, true)
+        or string.find(search, "defibrillator", 1, true)
+        or string.find(search, "health_large", 1, true) then
+        return "health_large", "PICK UP: MEDICAL SUPPLIES"
+    end
+
+    -- Chudmorse medicine SWEPs: pills, injectors, needles, and basic dressings.
+    if string.find(class, "weapon_", 1, true) and (
+        string.find(class, "adrenaline", 1, true)
+        or string.find(class, "antidepressant", 1, true)
+        or string.find(class, "painkiller", 1, true)
+        or string.find(class, "needle", 1, true)
+        or string.find(class, "morphine", 1, true)
+        or string.find(class, "naloxone", 1, true)
+        or string.find(class, "fentanyl", 1, true)
+        or string.find(class, "bandage", 1, true)
+        or string.find(class, "splint", 1, true)
+        or string.find(class, "tourniquet", 1, true)
+        or string.find(class, "thiamine", 1, true)
+        or string.find(class, "betablock", 1, true)
+        or string.find(class, "recovery_pills", 1, true)
+        or string.find(class, "antidote", 1, true)
+    ) then
         return "health_small", "PICK UP: MEDICINE"
     end
-    if string.find(search, "medkit", 1, true) or string.find(search, "healthkit", 1, true)
-        or string.find(search, "health_large", 1, true) then
-        return "health_large", "PICK UP: MEDKIT"
+
+    if string.find(search, "pill", 1, true)
+        or string.find(search, "needle", 1, true)
+        or string.find(search, "syringe", 1, true)
+        or string.find(search, "adrenaline", 1, true)
+        or string.find(search, "bandage", 1, true)
+        or string.find(search, "splint", 1, true) then
+        return "health_small", "PICK UP: MEDICINE"
     end
 
     local isWeapon = (ent.IsWeapon and ent:IsWeapon()) or string.StartWith(class, "weapon_")
@@ -141,7 +189,11 @@ local function GetPickupHint(ent)
         return "pistol", "PICK UP: " .. CleanText(weaponName, 42)
     end
 
-    -- Common Source/L4D-style health pickup class names.
+    -- Chudmorse ammo/utility pickups can advertise themselves through IsZPickup.
+    if ent.IsZPickup == true and string.find(model, "ammo", 1, true) then
+        return "ammo", "PICK UP: AMMUNITION"
+    end
+
     if string.find(class, "health", 1, true) then
         return "health_large", "PICK UP: HEALTH"
     end
