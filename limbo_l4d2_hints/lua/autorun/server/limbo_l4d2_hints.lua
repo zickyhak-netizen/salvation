@@ -133,7 +133,12 @@ local function GetPickupHint(ent)
 
     local isWeapon = (ent.IsWeapon and ent:IsWeapon()) or string.StartWith(class, "weapon_")
     if isWeapon then
-        return "pistol", "PICK UP: " .. CleanText(ent.PrintName ~= "" and ent.PrintName or class, 42)
+        local weaponName = ent.PrintName
+        if (not isstring(weaponName) or weaponName == "") and ent.GetPrintName then
+            weaponName = ent:GetPrintName()
+        end
+        if not isstring(weaponName) or weaponName == "" then weaponName = class end
+        return "pistol", "PICK UP: " .. CleanText(weaponName, 42)
     end
 
     -- Common Source/L4D-style health pickup class names.
