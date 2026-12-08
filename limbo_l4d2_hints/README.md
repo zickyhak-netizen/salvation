@@ -35,4 +35,8 @@ The framework strips the `.png` extension when loading icons, so the expected fi
 
 Server console: `limbo_l4d2_gi_status`
 
+## Chudmorse compatibility
+
+Pickup detection includes Chudmorse's Z-City classes, including `ammo_base`, `ent_hg_grenade*`, `ent_hg_molotov`, `hg_flashlight`, and its `weapon_*` firearms and medicine. The medicine mapping recognizes items such as `weapon_adrenaline`, `weapon_needle`, `weapon_painkillers`, `weapon_bandage_sh`, `weapon_medkit_sh`, and `weapon_bloodbag`.
+
 This addon has not yet been runtime-tested in Garry's Mod. The HUD addon is separate and is not modified by this addon.
