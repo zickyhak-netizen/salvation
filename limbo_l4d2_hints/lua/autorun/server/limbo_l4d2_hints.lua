@@ -148,6 +148,27 @@ local function UpdateHints()
     activeHints = current
 end
 
+
+-- Remove a pickup marker as soon as the game confirms the weapon was collected.
+local function ClearWeaponHint(wep)
+    if not IsValid(wep) then return end
+    local id = "limbo_pickup_" .. wep:EntIndex()
+    if activeHints[id] then
+        RemoveGIVectorHint(id)
+        activeHints[id] = nil
+    end
+end
+
+hook.Add("WeaponEquip", "LimboHints_ClearPickedUpWeapon", function(wep, ply)
+    ClearWeaponHint(wep)
+end)
+
+hook.Add("PlayerCanPickupWeapon", "LimboHints_ClearWeaponOnPickupAttempt", function(ply, wep)
+    if IsValid(ply) and IsValid(wep) then
+        ClearWeaponHint(wep)
+    end
+end)
+
 local function StartLimboGIHints()
     timer.Remove("LimboL4D2_ContextHints")
     timer.Create("LimboL4D2_ContextHints", 0.75, 0, UpdateHints)
