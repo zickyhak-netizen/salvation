@@ -2,8 +2,8 @@
 if not SERVER then return end
 
 local MAX_WEAPON_HINTS = 10
-local WEAPON_RANGE = 1400
-local TEAMMATE_RANGE = 2400
+local WEAPON_RANGE = 1000
+local TEAMMATE_RANGE = 1600
 local DOOR_RANGE = 450
 local activeHints = {}
 
@@ -76,28 +76,36 @@ local function DoorIsOpenOrMovingOpen(ent)
     return state == 1 or state == 2
 end
 
-local function GetHintIcon()
-    if not GIIcons then return nil end
-    if GIIcons.bulb then return "bulb" end
-    local names = {}
-    for name, material in pairs(GIIcons) do
-        if material then names[#names + 1] = name end
+local function FindIcon(names, fallback)
+    if not GIIcons then return fallback end
+    for _, name in ipairs(names) do
+        if GIIcons[name] then return name end
     end
-    table.sort(names)
-    return names[1]
+    return fallback and GIIcons[fallback] and fallback or nil
 end
 
-local function AddFrameworkHint(id, text, pos, icon)
+local function AppearanceName(ply)
+    local name = ply:GetNWString("PlayerName", "")
+    if name == "" and istable(ply.CurAppearance) then
+        name = tostring(ply.CurAppearance.AName or "")
+    end
+    if name == "" then name = ply:Nick() end
+    return string.sub(string.gsub(name, "[%c]", ""), 1, 32)
+end
+
+local function AddFrameworkHint(id, text, pos, icon, followEnt)
     if not isfunction(CreateGIVectorHint) or not icon then return false end
-    local ok = CreateGIVectorHint(icon, text, pos, nil, id)
+    local ok = CreateGIVectorHint(icon, text, pos, nil, id, followEnt)
     if ok then activeHints[id] = true end
     return ok == true
 end
 
 local function UpdateHints()
     if not isfunction(CreateGIVectorHint) then return end
-    local icon = GetHintIcon()
-    if not icon then return end
+    local helpIcon = FindIcon({"bulb", "lightbulb"}, "bulb")
+    local gunIcon = FindIcon({"gun", "weapon", "pistol", "firearm"}, helpIcon)
+    local doorIcon = FindIcon({"door", "door_open", "use"}, helpIcon)
+    if not helpIcon then return end
 
     local players = player.GetAll()
     local current = {}
@@ -108,7 +116,7 @@ local function UpdateHints()
             local dist = NearestLivingDistanceSqr(pos, players, ply)
             if dist and dist <= TEAMMATE_RANGE * TEAMMATE_RANGE then
                 local id = "limbo_rescue_" .. ply:EntIndex()
-                if AddFrameworkHint(id, "HELP: " .. string.sub(ply:Nick(), 1, 32), pos, icon) then current[id] = true end
+                if AddFrameworkHint(id, AppearanceName(ply) .. " is downed!", pos, helpIcon, ply) then current[id] = true end
             end
         end
     end
@@ -119,7 +127,7 @@ local function UpdateHints()
             local dist = NearestLivingDistanceSqr(pos, players)
             if dist and dist <= DOOR_RANGE * DOOR_RANGE then
                 local id = "limbo_door_" .. ent:EntIndex()
-                if AddFrameworkHint(id, "[E] TO OPEN", pos, icon) then current[id] = true end
+                if AddFrameworkHint(id, "[E] TO OPEN", pos, doorIcon, ent) then current[id] = true end
             end
         end
     end
@@ -139,7 +147,7 @@ local function UpdateHints()
     for i = 1, math.min(#weapons, MAX_WEAPON_HINTS) do
         local item = weapons[i]
         local id = "limbo_pickup_" .. item.ent:EntIndex()
-        if AddFrameworkHint(id, "PICK UP: " .. WeaponName(item.ent), item.pos, icon) then current[id] = true end
+        if AddFrameworkHint(id, "PICK UP: " .. WeaponName(item.ent), item.pos, gunIcon, item.ent) then current[id] = true end
     end
 
     for id in pairs(activeHints) do
@@ -171,7 +179,7 @@ end)
 
 local function StartLimboGIHints()
     timer.Remove("LimboL4D2_ContextHints")
-    timer.Create("LimboL4D2_ContextHints", 0.75, 0, UpdateHints)
+    timer.Create("LimboL4D2_ContextHints", 0.05, 0, UpdateHints)
     timer.Simple(1, UpdateHints)
 end
 
